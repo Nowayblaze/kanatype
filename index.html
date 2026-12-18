@@ -7,15 +7,36 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="app">
+  <nav id="rail" aria-label="Practice modes">
+    <div class="brand">kanatype</div>
+    <button id="mode-btn" type="button" aria-expanded="false" aria-controls="modes-panel" aria-label="Change mode">
+      <span class="glyph" id="mode-btn-glyph" aria-hidden="true">あ</span><span id="mode-btn-name">Kana</span>
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4 4 4-4"></path></svg>
+    </button>
+    <div id="modes-panel">
+      <div class="sheet-handle"></div>
+      <div class="rail-label">Modes</div>
+      <div id="mode">
+        <button type="button" data-mode="kana"><span class="glyph" aria-hidden="true">あ</span><span class="mtext"><span class="mname">Kana</span><span class="mdesc">Single kana</span></span></button>
+        <button type="button" data-mode="words"><span class="glyph" aria-hidden="true">語</span><span class="mtext"><span class="mname">Words</span><span class="mdesc">Whole words</span></span></button>
+        <button type="button" data-mode="numbers"><span class="glyph" aria-hidden="true">数</span><span class="mtext"><span class="mname">Numbers</span><span class="mdesc">Count 0 to 100</span></span></button>
+      </div>
+      <div class="more">More modes go here</div>
+      <button id="reset" type="button">Reset progress</button>
+    </div>
+  </nav>
+  <div id="sheet-overlay" hidden></div>
+
   <main>
-    <h1>kanatype</h1>
+    <header>
+      <h1 id="mode-title">Kana</h1>
+      <p id="mode-desc" class="lede"></p>
+    </header>
 
     <div class="layout">
       <section id="practice">
-        <div id="mode" role="tablist" aria-label="Practice mode">
-          <button type="button" role="tab" data-mode="kana">Kana</button>
-          <button type="button" role="tab" data-mode="words">Words</button>
-        </div>
+        <div id="roundbar" hidden><div id="roundfill"></div></div>
         <button id="nudge" type="button" hidden>Word mode unlocked &ndash; try reading real words</button>
         <button id="star" type="button" hidden aria-label="Save this word" title="Save this word">&#9734;</button>
         <div id="kana-wrap">
@@ -44,7 +65,7 @@
         </div>
         <div id="panels"></div>
         <p id="avail" class="hint avail" hidden></p>
-        <p class="hint">Tick columns to practice them &ndash; you can mix hiragana and katakana. Colours show how well you know each kana.</p>
+        <p id="picker-hint" class="hint">Tick columns to practice them &ndash; you can mix hiragana and katakana. Colours show how well you know each kana.</p>
         <div class="legend">
           <span class="swatch s-new"></span>not enough data
           <span class="swatch s-low"></span>weak
@@ -54,12 +75,13 @@
       </section>
     </div>
 
-    <button id="reset" type="button">Reset progress</button>
   </main>
+  </div>
 
   <script src="kana.js"></script>
   <script src="words.js"></script>
   <script src="stats.js"></script>
+  <script src="numbers.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

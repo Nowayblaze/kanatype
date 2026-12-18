@@ -14,6 +14,23 @@ const nudgeEl = document.getElementById("nudge");
 const togglesEl = document.querySelector(".toggles");
 const tabsEl = document.getElementById("tabs");
 const panelsEl = document.getElementById("panels");
+const pickerHintEl = document.getElementById("picker-hint");
+const PICKER_HINT = pickerHintEl.textContent;
+const modeBtn = document.getElementById("mode-btn");
+const modeBtnName = document.getElementById("mode-btn-name");
+const modeBtnGlyph = document.getElementById("mode-btn-glyph");
+const overlayEl = document.getElementById("sheet-overlay");
+const titleEl = document.getElementById("mode-title");
+const descEl = document.getElementById("mode-desc");
+const resetBtn = document.getElementById("reset");
+const roundBar = document.getElementById("roundbar");
+const roundFill = document.getElementById("roundfill");
+const toolbarEl = document.querySelector(".toolbar");
+const MODE_INFO = {
+  kana:    { name: "Kana",    glyph: "あ", desc: "Type the romaji for each kana. Tick the columns you want to practise, and mix hiragana with katakana if you like." },
+  words:   { name: "Words",   glyph: "語", desc: "Type whole words in romaji. Words made only of your ticked columns come up, favouring the ones with your weaker kana." },
+  numbers: { name: "Numbers", glyph: "数", desc: "Type the reading of each number in romaji. Every number in your ranges shows up once per round, and the ones you miss come back sooner." }
+};
 const groupEls = [...document.querySelectorAll(".toggles input")];
 
 const ROWS_KEY = "kanatype.rows";
@@ -26,10 +43,11 @@ const COOLDOWN = 20;          // a word is not repeated within this many words
 const LOCK_MSG = "Tick a few more columns to unlock words";
 const NUDGE_KEY = "kanatype.nudged";
 const MINE = "mine";          // id of the "Your words" tab (Words mode only)
+const NUMS = "nums";          // id of the Numbers tab (Numbers mode only)
 
 let selected = loadRows();
 let activeScript = loadScript();
-let mode = loadMode();        // "kana" | "words"
+let mode = loadMode();        // "kana" | "words" | "numbers"
 let running = false;
 let paused = false, pauseStart = 0;
 let current = null;           // kana item {ch, answers, romaji, row} or word item (see WORDS in words.js)
@@ -75,7 +93,7 @@ function loadScript() {
   return SCRIPTS[0].id;
 }
 function loadMode() {
-  try { if (localStorage.getItem(MODE_KEY) === "words") return "words"; } catch (e) {}
+  try { const m = localStorage.getItem(MODE_KEY); if (m === "words" || m === "numbers") return m; } catch (e) {}
   return "kana";
 }
 function saveRows() {
@@ -145,6 +163,59 @@ function buildTable() {
   minePanel.className = "table-scroll mine";
   minePanel.dataset.script = MINE;
   panelsEl.appendChild(minePanel);
+
+  // Numbers: only shown in Numbers mode
+  const numTab = document.createElement("button");
+  numTab.type = "button";
+  numTab.setAttribute("role", "tab");
+  numTab.dataset.script = NUMS;
+  numTab.addEventListener("click", () => {});
+  tabsEl.appendChild(numTab);
+  const numPanel = document.createElement("div");
+  numPanel.className = "table-scroll nums";
+  numPanel.dataset.script = NUMS;
+  panelsEl.appendChild(numPanel);
+}
+
+/* ---------- Numbers: range picker + one tile per number ---------- */
+function renderNumbers() {
+  const panel = panelsEl.querySelector('[data-script="' + NUMS + '"]');
+  panel.innerHTML = "";
+  const head = document.createElement("div");
+  head.className = "nums-head";
+  head.innerHTML = "<h2>Ranges</h2><span>" + numPool().length + " numbers selected</span>";
+  panel.appendChild(head);
+  const ranges = document.createElement("div");
+  ranges.className = "num-ranges";
+  NUM_RANGES.forEach((r, i) => {
+    const label = document.createElement("label");
+    label.className = "colhead" + (numSel.has(i) ? " on" : "");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = numSel.has(i);
+    cb.addEventListener("change", () => toggleNumRange(i, cb.checked));
+    label.append(cb, document.createTextNode(r[0] + "\u2013" + r[1]));
+    ranges.appendChild(label);
+  });
+  panel.appendChild(ranges);
+  const grid = document.createElement("div");
+  grid.className = "num-grid";
+  numPool().forEach(n => {
+    const cell = document.createElement("div");
+    cell.className = "cell" + numClass(n);
+    cell.innerHTML = '<div class="ch">' + n + '</div><div class="ro">' + numKanji(n) + "</div>";
+    grid.appendChild(cell);
+  });
+  panel.appendChild(grid);
+}
+function toggleNumRange(i, on) {
+  if (on) numSel.add(i); else numSel.delete(i);
+  if (!numSel.size) numSel.add(i);          // always keep at least one range
+  saveNumSel();
+  resetNumberSession();
+  updateTable();
+  updateModeUI();
+  if (running && mode === "numbers") showNext();
 }
 
 /* ---------- "Your words": words seen, known and saved ---------- */
@@ -209,11 +280,16 @@ function updateTable() {
       cells.get(ch).className = "cell" + cls + (selected.has(r.id) ? "" : " off");
     });
   });
-  // "Your words" only exists in Words mode; fall back to a script tab otherwise
+  // "Your words" only exists in Words mode and the numbers tab in Numbers mode; fall back to a script tab otherwise
   if (activeScript === MINE && mode !== "words") activeScript = lastScript;
+  if (mode === "numbers") activeScript = NUMS;
+  else if (activeScript === NUMS) activeScript = lastScript;
   // tabs: label, selected state, and how many columns are ticked in that script
   tabsEl.querySelectorAll("button").forEach(tab => {
     tab.setAttribute("aria-selected", tab.dataset.script === activeScript);
+    if (tab.dataset.script === NUMS) { tab.hidden = true; return; }
+    if (mode === "numbers") { tab.hidden = true; return; }
+    tab.hidden = false;
     if (tab.dataset.script === MINE) {
       const seen = Object.values(wordStats).filter(s => s.seen > 0).length;
       tab.hidden = mode !== "words";
@@ -226,9 +302,11 @@ function updateTable() {
   });
   panelsEl.querySelectorAll(".table-scroll").forEach(p => { p.hidden = p.dataset.script !== activeScript; });
   if (activeScript === MINE) renderMine();
-  // All / Regular / Dakuten toggles act on the visible script (not on "Your words")
-  togglesEl.hidden = activeScript === MINE;
-  if (activeScript !== MINE) {
+  if (activeScript === NUMS) renderNumbers();
+  // All / Regular / Dakuten toggles act on the visible script (not on "Your words" or Numbers)
+  toolbarEl.hidden = activeScript === NUMS;
+  togglesEl.hidden = activeScript === MINE || activeScript === NUMS;
+  if (activeScript !== MINE && activeScript !== NUMS) {
     groupEls.forEach(cb => {
       const rows = groupRows(activeScript, cb.dataset.group);
       const n = rows.filter(r => selected.has(r.id)).length;
@@ -264,6 +342,7 @@ function updateNudge() {
 nudgeEl.addEventListener("click", () => setMode("words"));
 
 function inPool(item) {
+  if (item.isNumber) return numSel.size > 0;
   return item.isWord ? item.rows.every(r => selected.has(r)) : selected.has(item.row);
 }
 
@@ -294,21 +373,37 @@ function eligibleWords() {
   return WORDS.filter(x => x.supported && x.rows.every(r => selected.has(r)));
 }
 
-function idleGlyph() { return mode === "words" ? "ことば" : "かな"; }
+function idleGlyph() { return mode === "words" ? "ことば" : mode === "numbers" ? "数" : "かな"; }
 
 // Keeps the mode switch, the idle card, the Start button and the "N words available" line in sync.
 function updateModeUI() {
   const isWords = mode === "words";
-  modeEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.dataset.mode === mode));
-  availEl.hidden = !isWords;
+  modeEl.querySelectorAll("button").forEach(b => { if (b.dataset.mode === mode) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  const info = MODE_INFO[mode];
+  titleEl.textContent = info.name;
+  descEl.textContent = info.desc;
+  modeBtnName.textContent = info.name;
+  modeBtnGlyph.textContent = info.glyph;
+  document.title = info.name + " \u00b7 kanatype";
+  resetBtn.textContent = "Reset " + info.name + " progress";
+  roundBar.hidden = !(mode === "numbers" && running);
+  const isNums = mode === "numbers";
+  availEl.hidden = !isWords && !isNums;
   const n = isWords ? eligibleWords().length : 0;
   if (isWords) {
     availEl.textContent = n + (n === 1 ? " word" : " words") + " available with your selection" +
       (n < SUPPORTED_WORD_COUNT ? " · tick more columns to unlock more" : "");
+  } else if (isNums) {
+    availEl.textContent = numPool().length + " numbers in your selection · every one appears once per round";
   }
   hintEl.textContent = isWords
     ? "Type the word in romaji. Press Enter if you don't know it to see the answer, and Enter again for the next word. Hover the word to peek (counts as a miss). Esc stops."
+    : isNums
+    ? "Type the number in romaji (ichi, ni, san\u2026). Hover over it to reveal the answer (it counts as a miss). Press Esc to stop."
     : "Hover over the kana to reveal the answer (it counts as a miss). Press Esc to stop.";
+  pickerHintEl.textContent = isNums
+    ? "Tick ranges to practice them. Numbers you miss come back sooner. Colours show how well you know each number."
+    : PICKER_HINT;
   const locked = isWords && n < MIN_WORDS;
   toggleBtn.disabled = locked && !running;
   if (!running) {
@@ -321,12 +416,13 @@ function updateModeUI() {
 }
 
 function setMode(m) {
+  closeSheet();
   if (m === mode) return;
   if (running) stop();
   mode = m;
   try { localStorage.setItem(MODE_KEY, mode); } catch (e) {}
   if (mode === "words") markNudgeSeen();               // they found Words mode, so no hint needed
-  if (mode === "kana" && activeScript === MINE) setTab(lastScript); // "Your words" is Words-mode only
+  if (mode !== "words" && activeScript === MINE) setTab(lastScript); // "Your words" is Words-mode only
   sessionCorrect = sessionTotal = sessionWords = sessionMs = 0;
   setFeedback("");
   renderScore();
@@ -348,6 +444,7 @@ function weightedPick(options, weights) {
 function pool() { return ALL_KANA.filter(k => selected.has(k.row)); }
 
 function pickNext() {
+  if (mode === "numbers") return nextNumber();
   const p = pool();
   const options = p.length > 1 ? p.filter(k => !current || k.ch !== current.ch) : p;
   return weightedPick(options, options.map(k => weight(k.ch)));
@@ -380,6 +477,9 @@ function renderScore() {
     scoreEl.textContent = sessionWords
       ? sessionWords + (sessionWords === 1 ? " word" : " words") + " · " + wpm() + " wpm · " + accuracy() + "%"
       : "0 words";
+  } else if (mode === "numbers" && running) {
+    scoreEl.textContent = sessionCorrect + " / " + sessionTotal + " · round " + numRound + " · " + numLeft() + " to go";
+    roundFill.style.width = (numRoundSize ? 100 * (numRoundSize - numLeft()) / numRoundSize : 0) + "%";
   } else {
     scoreEl.textContent = sessionCorrect + " / " + sessionTotal;
   }
@@ -487,11 +587,12 @@ function showNext() {
   answerEl.value = "";
   answerEl.classList.remove("wrong", "right", "ok");
   hideTip(true);
-  setFeedback("");
+  setFeedback(current.isNumber ? current.kj : "", current.isNumber);
   missedThis = false;
   lockUntil = 0;
   shownAt = performance.now();
   if (wstate) wstate.last = shownAt;
+  if (mode === "numbers") renderScore();
 }
 
 function advance() {
@@ -542,7 +643,8 @@ function wordProgress(val) {
 function markMiss() {
   if (missedThis) return;
   missedThis = true;
-  recordResult(current.ch, false, performance.now() - shownAt);
+  if (current.isNumber) { recordNumResult(current.n, false); requeueNumber(current.n); }
+  else recordResult(current.ch, false, performance.now() - shownAt);
   sessionTotal++;
   renderScore();
   updateTable();
@@ -563,14 +665,17 @@ function hideTip(force) {
 function showAnswer() { showTip(true); }
 
 function acceptKana() {
-  if (!missedThis) {
+  if (current.isNumber) {
+    if (!missedThis) { recordNumResult(current.n, true); sessionTotal++; sessionCorrect++; }
+    noteNumSeen(current.n);
+  } else if (!missedThis) {
     recordResult(current.ch, true, performance.now() - shownAt);
     sessionTotal++;
     sessionCorrect++;
-    renderScore();
-    updateTable();
   }
   showNext();
+  renderScore();
+  updateTable();
   answerEl.classList.add("right");
 }
 
@@ -668,7 +773,7 @@ function rejectKana(val) {
   markMiss();
   showAnswer();
   // Tell the learner what they actually typed, if it is a real kana (helps with look-alikes).
-  const other = ALL_KANA.find(k => k.answers.includes(val));
+  const other = current.isNumber ? null : ALL_KANA.find(k => k.answers.includes(val));
   setFeedback("✕ " + (other ? "“" + val + "” is " + other.ch + ". " : "") + "Type " + current.romaji + " to continue");
   flashWrong();
 }
@@ -691,7 +796,7 @@ answerEl.addEventListener("input", e => {
     setFeedback("Switch your keyboard to English input and type romaji letters", true);
   }
   if (performance.now() < lockUntil) { answerEl.value = lockedValue; return; }
-  const val = answerEl.value.trim().toLowerCase();
+  const val = (current.isNumber ? answerEl.value.replace(/[\s'-]/g, "") : answerEl.value.trim()).toLowerCase();
   if (!val) { answerEl.classList.remove("wrong"); return; }
   const result = classify(val);
   if (current.isWord) {
@@ -760,10 +865,12 @@ function start() {
   practiceEl.classList.remove("paused");
   sessionCorrect = sessionTotal = sessionWords = sessionMs = 0;
   recent = [];
+  resetNumberSession();
   sinceCheck = 0;
   nextCheck = rollNextCheck();
   renderScore();
   toggleBtn.textContent = "Stop";
+  roundBar.hidden = mode !== "numbers";
   toggleBtn.classList.add("stop");
   toggleBtn.disabled = false;
   kanaEl.classList.remove("idle");
@@ -791,7 +898,7 @@ function stop() {
   answerEl.placeholder = "Press Start";
   if (mode === "words" && sessionWords > 0) {
     setFeedback("Session: " + sessionWords + (sessionWords === 1 ? " word" : " words") + " · " + wpm() + " wpm · " + accuracy() + "% first try", true);
-  } else if (mode === "kana" && sessionTotal > 0) {
+  } else if ((mode === "kana" || mode === "numbers") && sessionTotal > 0) {
     setFeedback("Session: " + sessionCorrect + " / " + sessionTotal + " correct first try (" + accuracy() + "%)", true);
   } else {
     setFeedback("");
@@ -836,15 +943,29 @@ practiceEl.addEventListener("click", e => {
   else if (running && e.target !== toggleBtn && !hasTextSelection()) answerEl.focus(); // keep typing after clicking the kana
 });
 
-document.getElementById("reset").addEventListener("click", () => {
-  if (confirm("Reset all progress?")) {
-    resetStats();
-    sessionCorrect = sessionTotal = sessionWords = sessionMs = 0;
-    renderScore();
-    updateTable();
-    if (running) showNext();
-  }
+resetBtn.addEventListener("click", () => {
+  closeSheet();
+  const name = MODE_INFO[mode].name;
+  if (!confirm("Reset your " + name + " progress?")) return;
+  if (mode === "numbers") resetNumberStats();
+  else if (mode === "words") { wordStats = {}; saveWords(); }
+  else { stats = {}; saveStats(); }
+  sessionCorrect = sessionTotal = sessionWords = sessionMs = 0;
+  renderScore();
+  updateTable();
+  if (running) showNext();
 });
+
+/* ---------- phone: the mode list opens as a bottom sheet ---------- */
+function setSheet(open) {
+  document.body.classList.toggle("sheet-open", open);
+  overlayEl.hidden = !open;
+  modeBtn.setAttribute("aria-expanded", open);
+}
+function closeSheet() { setSheet(false); }
+modeBtn.addEventListener("click", () => setSheet(!document.body.classList.contains("sheet-open")));
+overlayEl.addEventListener("click", closeSheet);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("sheet-open")) closeSheet(); });
 
 buildTable();
 updateTable();
