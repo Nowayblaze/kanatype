@@ -51,3 +51,10 @@ Rule: status colours are pastels, so text on them must use `--ink`, never white.
 2. Add its title and description to `MODE_INFO` in `app.js`, and handle it in `setMode`, `updateModeUI` and `showNext`.
 3. Give it its own storage key and reset, and its own Setup content in the picker panel.
 4. Add a line to this file if it introduces new colours or fonts.
+
+## Cache busting
+
+`index.html` loads `style.css` and every script with a `?v=N` query string, so browsers fetch fresh copies after an update
+instead of mixing a cached old file with a new `index.html`.
+
+**Whenever you change `style.css` or any `.js` file, bump `N` on all of those links in `index.html`** (keep them in step).
