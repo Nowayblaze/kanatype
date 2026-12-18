@@ -16,6 +16,21 @@ const tabsEl = document.getElementById("tabs");
 const panelsEl = document.getElementById("panels");
 const pickerHintEl = document.getElementById("picker-hint");
 const PICKER_HINT = pickerHintEl.textContent;
+const modeBtn = document.getElementById("mode-btn");
+const modeBtnName = document.getElementById("mode-btn-name");
+const modeBtnGlyph = document.getElementById("mode-btn-glyph");
+const overlayEl = document.getElementById("sheet-overlay");
+const titleEl = document.getElementById("mode-title");
+const descEl = document.getElementById("mode-desc");
+const resetBtn = document.getElementById("reset");
+const roundBar = document.getElementById("roundbar");
+const roundFill = document.getElementById("roundfill");
+const toolbarEl = document.querySelector(".toolbar");
+const MODE_INFO = {
+  kana:    { name: "Kana",    glyph: "あ", desc: "Type the romaji for each kana. Tick the columns you want to practise, and mix hiragana with katakana if you like." },
+  words:   { name: "Words",   glyph: "語", desc: "Type whole words in romaji. Words made only of your ticked columns come up, favouring the ones with your weaker kana." },
+  numbers: { name: "Numbers", glyph: "数", desc: "Type the reading of each number in romaji. Every number in your ranges shows up once per round, and the ones you miss come back sooner." }
+};
 const groupEls = [...document.querySelectorAll(".toggles input")];
 
 const ROWS_KEY = "kanatype.rows";
@@ -166,6 +181,10 @@ function buildTable() {
 function renderNumbers() {
   const panel = panelsEl.querySelector('[data-script="' + NUMS + '"]');
   panel.innerHTML = "";
+  const head = document.createElement("div");
+  head.className = "nums-head";
+  head.innerHTML = "<h2>Ranges</h2><span>" + numPool().length + " numbers selected</span>";
+  panel.appendChild(head);
   const ranges = document.createElement("div");
   ranges.className = "num-ranges";
   NUM_RANGES.forEach((r, i) => {
@@ -268,11 +287,7 @@ function updateTable() {
   // tabs: label, selected state, and how many columns are ticked in that script
   tabsEl.querySelectorAll("button").forEach(tab => {
     tab.setAttribute("aria-selected", tab.dataset.script === activeScript);
-    if (tab.dataset.script === NUMS) {
-      tab.hidden = mode !== "numbers";
-      tab.innerHTML = "Numbers" + '<span class="badge">' + numPool().length + "</span>";
-      return;
-    }
+    if (tab.dataset.script === NUMS) { tab.hidden = true; return; }
     if (mode === "numbers") { tab.hidden = true; return; }
     tab.hidden = false;
     if (tab.dataset.script === MINE) {
@@ -289,6 +304,7 @@ function updateTable() {
   if (activeScript === MINE) renderMine();
   if (activeScript === NUMS) renderNumbers();
   // All / Regular / Dakuten toggles act on the visible script (not on "Your words" or Numbers)
+  toolbarEl.hidden = activeScript === NUMS;
   togglesEl.hidden = activeScript === MINE || activeScript === NUMS;
   if (activeScript !== MINE && activeScript !== NUMS) {
     groupEls.forEach(cb => {
@@ -362,7 +378,15 @@ function idleGlyph() { return mode === "words" ? "ことば" : mode === "numbers
 // Keeps the mode switch, the idle card, the Start button and the "N words available" line in sync.
 function updateModeUI() {
   const isWords = mode === "words";
-  modeEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.dataset.mode === mode));
+  modeEl.querySelectorAll("button").forEach(b => { if (b.dataset.mode === mode) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  const info = MODE_INFO[mode];
+  titleEl.textContent = info.name;
+  descEl.textContent = info.desc;
+  modeBtnName.textContent = info.name;
+  modeBtnGlyph.textContent = info.glyph;
+  document.title = info.name + " \u00b7 kanatype";
+  resetBtn.textContent = "Reset " + info.name + " progress";
+  roundBar.hidden = !(mode === "numbers" && running);
   const isNums = mode === "numbers";
   availEl.hidden = !isWords && !isNums;
   const n = isWords ? eligibleWords().length : 0;
@@ -392,6 +416,7 @@ function updateModeUI() {
 }
 
 function setMode(m) {
+  closeSheet();
   if (m === mode) return;
   if (running) stop();
   mode = m;
@@ -454,6 +479,7 @@ function renderScore() {
       : "0 words";
   } else if (mode === "numbers" && running) {
     scoreEl.textContent = sessionCorrect + " / " + sessionTotal + " · round " + numRound + " · " + numLeft() + " to go";
+    roundFill.style.width = (numRoundSize ? 100 * (numRoundSize - numLeft()) / numRoundSize : 0) + "%";
   } else {
     scoreEl.textContent = sessionCorrect + " / " + sessionTotal;
   }
@@ -566,6 +592,7 @@ function showNext() {
   lockUntil = 0;
   shownAt = performance.now();
   if (wstate) wstate.last = shownAt;
+  if (mode === "numbers") renderScore();
 }
 
 function advance() {
@@ -843,6 +870,7 @@ function start() {
   nextCheck = rollNextCheck();
   renderScore();
   toggleBtn.textContent = "Stop";
+  roundBar.hidden = mode !== "numbers";
   toggleBtn.classList.add("stop");
   toggleBtn.disabled = false;
   kanaEl.classList.remove("idle");
@@ -915,16 +943,29 @@ practiceEl.addEventListener("click", e => {
   else if (running && e.target !== toggleBtn && !hasTextSelection()) answerEl.focus(); // keep typing after clicking the kana
 });
 
-document.getElementById("reset").addEventListener("click", () => {
-  if (confirm("Reset all progress?")) {
-    resetStats();
-    resetNumberStats();
-    sessionCorrect = sessionTotal = sessionWords = sessionMs = 0;
-    renderScore();
-    updateTable();
-    if (running) showNext();
-  }
+resetBtn.addEventListener("click", () => {
+  closeSheet();
+  const name = MODE_INFO[mode].name;
+  if (!confirm("Reset your " + name + " progress?")) return;
+  if (mode === "numbers") resetNumberStats();
+  else if (mode === "words") { wordStats = {}; saveWords(); }
+  else { stats = {}; saveStats(); }
+  sessionCorrect = sessionTotal = sessionWords = sessionMs = 0;
+  renderScore();
+  updateTable();
+  if (running) showNext();
 });
+
+/* ---------- phone: the mode list opens as a bottom sheet ---------- */
+function setSheet(open) {
+  document.body.classList.toggle("sheet-open", open);
+  overlayEl.hidden = !open;
+  modeBtn.setAttribute("aria-expanded", open);
+}
+function closeSheet() { setSheet(false); }
+modeBtn.addEventListener("click", () => setSheet(!document.body.classList.contains("sheet-open")));
+overlayEl.addEventListener("click", closeSheet);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("sheet-open")) closeSheet(); });
 
 buildTable();
 updateTable();
