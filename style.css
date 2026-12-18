@@ -137,3 +137,10 @@ button { font: inherit; cursor: pointer; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) {
   #answer.wrong, #answer.right { animation: none; }
 }
+
+/* ---------- Numbers mode ---------- */
+.nums { overflow-x: visible; }
+.num-ranges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.num-ranges .colhead { padding: 6px 12px; border: 1px solid transparent; }
+.num-ranges .colhead.on { color: var(--text); border-color: var(--accent); }
+.num-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
