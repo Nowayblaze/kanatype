@@ -2,9 +2,12 @@
   --bg: #1b1d22; --panel: #24272e; --text: #e6e6e6; --muted: #8a8f98;
   --new: #3a3d44; --low: #f2a0a5; --mid: #f2dc9b; --high: #a6dbb2; --ink: #1b1d22; --rail: #16181c; --line: #2c3038;
   --bad: #ef6b77; --good: #4fb36a; --accent: #4a8fe0;
+  /* Typography (see docs/DESIGN.md). Space Grotesk covers Latin; Noto Sans JP supplies kana and kanji. */
+  --font-ui: "Space Grotesk", "Noto Sans JP", system-ui, "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, "Noto Sans JP", monospace;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-ui); }
 /* ---------- app shell: mode rail + main ---------- */
 .app { display: flex; min-height: 100vh; }
 main { flex: 1; min-width: 0; padding: 32px 40px; }
@@ -13,7 +16,7 @@ h1 { margin: 0; font-size: 1.9rem; font-weight: 700; }
 
 #rail { flex: 0 0 248px; box-sizing: border-box; background: var(--rail); border-right: 1px solid var(--line);
   padding: 28px 16px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
-.brand { font-size: 1.4rem; font-weight: 700; font-style: italic; color: var(--muted); padding: 0 12px 18px; }
+.brand { font-size: 1.4rem; font-weight: 700; letter-spacing: -.01em; color: var(--muted); padding: 0 12px 18px; }
 .rail-label { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 12px 6px; }
 #modes-panel { display: flex; flex-direction: column; flex: 1; }
 #mode { display: flex; flex-direction: column; gap: 6px; }
@@ -196,3 +199,7 @@ button { font: inherit; cursor: pointer; border-radius: 6px; }
   #kana { font-size: 5.2rem; }
   .cell .ch { font-size: 1.2rem; }
 }
+
+/* answers and romaji labels are set in the monospace face */
+#answer, #tip, .cell .ro { font-family: var(--font-mono); }
+#tip { font-weight: 500; }   /* only the 500 weight of the mono face is loaded; avoids faux bold */

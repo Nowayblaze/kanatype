@@ -1,0 +1,53 @@
+# kanatype design notes
+
+The single source of truth for fonts, colours and layout. The values live in `:root` in
+[`style.css`](../style.css) as CSS variables; change them there and update this file in the same commit.
+
+## Typography
+
+| Role | Font | Weights | Variable |
+|---|---|---|---|
+| Interface and headings | [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) | 400, 500, 600, 700 | `--font-ui` |
+| Japanese text (kana, kanji) | [Noto Sans JP](https://fonts.google.com/noto/specimen/Noto+Sans+JP) | 400, 500, 700 | second in `--font-ui` |
+| Answer box, answer tooltip, romaji labels | [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) | 500 | `--font-mono` |
+
+- Space Grotesk has no Japanese glyphs, so Noto Sans JP is listed right after it in `--font-ui`. The browser uses
+  Space Grotesk for Latin text and falls back to Noto Sans JP for kana and kanji.
+- Fallback stack (system fonts, used while the web fonts load or if they fail): `system-ui`, Hiragino Sans, Yu Gothic, Meiryo.
+- Fonts are loaded from Google Fonts in `index.html` with `display=swap`. All three are licensed under the SIL Open Font License.
+- Only the 500 weight of JetBrains Mono is loaded, so don't set a different weight on monospace text (it would be faux bold).
+- Adding a weight or family: add it to the Google Fonts URL in `index.html`, then update the table above.
+- Option if offline use ever matters: self-host the files (woff2) in a `fonts/` folder and use `@font-face` instead of the Google link.
+
+## Colour
+
+Dark theme with blue-tinted surfaces.
+
+| Token | Value | Use |
+|---|---|---|
+| `--bg` | `#1b1d22` | page background, inputs |
+| `--panel` | `#24272e` | cards |
+| `--rail` | `#16181c` | mode list (left rail) |
+| `--line` | `#2c3038` | borders, inactive glyph chips |
+| `--text` / `--muted` | `#e6e6e6` / `#8a8f98` | text |
+| `--accent` | `#4a8fe0` | primary buttons, selection, progress |
+| `--new` | `#3a3d44` | not enough data yet |
+| `--low` | `#f2a0a5` | weak (pastel red) |
+| `--mid` | `#f2dc9b` | getting there (pastel yellow) |
+| `--high` | `#a6dbb2` | strong (pastel green) |
+| `--ink` | `#1b1d22` | dark text used on the pastel status colours |
+
+Rule: status colours are pastels, so text on them must use `--ink`, never white.
+
+## Layout
+
+- App shell: a mode list on the left (a bottom sheet under 800px wide), and a main area with a title, a short description,
+  a **Practice** card and a **Setup** card.
+- Every mode fills the same Practice + Setup slots and keeps its own settings, progress and reset button.
+
+### Adding a mode
+
+1. Add a button for it in the `#mode` list in `index.html` (`data-mode`, glyph, name, one-line description).
+2. Add its title and description to `MODE_INFO` in `app.js`, and handle it in `setMode`, `updateModeUI` and `showNext`.
+3. Give it its own storage key and reset, and its own Setup content in the picker panel.
+4. Add a line to this file if it introduces new colours or fonts.
