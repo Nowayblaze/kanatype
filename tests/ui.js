@@ -104,6 +104,21 @@ const assert = require("node:assert/strict");
   const full = await p.evaluate(() => current.amount === 300 ? "sanhyakuen" : "ichien");
   await type(full);
   assert.ok((await cls()).includes("wrong"), full + " is a complete wrong answer");
+  // ---- Counters mode ----
+  await p.click("#toggle");
+  await p.click('button[data-mode="counters"]');
+  assert.equal(await p.textContent("#mode-title"), "Counters");
+  await p.click('.level:has-text("People") input');
+  await p.click("#toggle");
+  assert.ok(await p.$("#kana .plain"), "counter question drawn");
+  for (let i = 0; i < 3; i++) {
+    const t0 = await p.evaluate(() => current.key);
+    const ans = await p.evaluate(() => current.answers[0]);
+    await type(ans);
+    assert.ok((await cls()).includes("ok"), "counter green");
+    await p.waitForTimeout(700);
+    assert.notEqual(await p.evaluate(() => current.key), t0, "counters moved on");
+  }
   // ---- Select all / Deselect all ----
   await p.click("#toggle");   // stop
   await p.click('button[data-mode="numbers"]');
@@ -115,7 +130,7 @@ const assert = require("node:assert/strict");
   assert.match(await p.textContent("#feedback"), /Tick at least one/);
   await p.click('.num-ranges label >> nth=0');
   assert.ok(!(await p.isDisabled("#toggle")), "Start works again after ticking one");
-  for (const m of ["time", "money"]) {
+  for (const m of ["time", "money", "counters"]) {
     await p.click('button[data-mode="' + m + '"]');
     await p.click('.sel-actions button:visible:has-text("Select all")');
     const total = await p.locator(".level input").count();

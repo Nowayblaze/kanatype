@@ -52,7 +52,7 @@ Rule: status colours are pastels, so text on them must use `--ink`, never white.
 3. Give it its own storage key and reset, and its own Setup content in the picker panel.
 4. Add a line to this file if it introduces new colours or fonts.
 
-Topic modes (Time, Money, later counters) are described in [TOPICS.md](TOPICS.md). They add one more step:
+Topic modes (Time, Money, Counters) are described in [TOPICS.md](TOPICS.md). They add one more step:
 define the topic in `topics/<id>.js` first, then wire its screens into the shell.
 
 ## Assets and caching

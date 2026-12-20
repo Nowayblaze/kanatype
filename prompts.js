@@ -1,5 +1,6 @@
 // Draws the question for a topic item: JP.renderPrompt(prompt) -> an HTML string for the big practice area.
 // Everything in it comes from our own item generators (numbers and fixed labels), never from user text.
+// Counters: the number and counter, with an optional row of pictures.
 // Time: analog clock face, digital time, plain text. Money: price tag, coin, note, pile of coins and notes.
 
 (function (JP) {
@@ -55,6 +56,7 @@
     analog: p => period(p.period) + analogClock(p.hour, p.minute, 230),
     digital: p => period(p.period) + '<div class="digital">' + p.text + "</div>",
     text: p => '<div class="plain">' + p.text + "</div>",
+    counter: p => '<div class="plain">' + p.text + "</div>" + (p.pics ? '<div class="pics" aria-hidden="true">' + p.pics + '</div><div class="pics-cap">' + p.caption + "</div>" : ""),
   };
 
   JP.promptKinds = KINDS;

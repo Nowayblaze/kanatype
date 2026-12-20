@@ -31,10 +31,11 @@ const MODE_INFO = {
   words:   { name: "Words",   glyph: "語", desc: "Type whole words in romaji. Words made only of your ticked columns come up, favouring the ones with your weaker kana." },
   numbers: { name: "Numbers", glyph: "数", desc: "Type the reading of each number in romaji. Every number in your ranges shows up once per round, and the ones you miss come back sooner." },
   money:   { name: "Money",   glyph: "円", desc: "Read prices and amounts of yen and type them in romaji. Pick the levels you want; the ones you miss come back sooner." },
+  counters: { name: "Counters", glyph: "本", desc: "Count things in Japanese: つ, 人, 本, 枚 and 匹. Type the reading in romaji. Pick the counters you want; the ones you miss come back sooner." },
   time:    { name: "Time",    glyph: "時", desc: "Read the time in Japanese and type it in romaji. Pick the levels you want; the ones you miss come back sooner." }
 };
 // Topic modes: Time (and Money, ...) are defined in topics/*.js and share the screens below.
-const TOPIC_MODES = ["time", "money"];
+const TOPIC_MODES = ["time", "money", "counters"];
 const TOPIC_PANEL = "topic";     // id of the Setup panel used by topic modes
 const groupEls = [...document.querySelectorAll(".toggles input")];
 
