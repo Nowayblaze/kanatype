@@ -63,6 +63,7 @@ const assert = require("node:assert/strict");
   // the odd readings are what this mode is about: 4時 is よじ, so "yonji" is a complete wrong answer
   await p.click('.level input >> nth=0');          // add the Hours level
   await p.click('.level:has-text("On the hour") input');   // and drop On the hour
+  await p.click("#practice", { position: { x: 6, y: 6 } });   // clicking the levels (outside the practice card) pauses; click back in to resume
   await p.waitForTimeout(100);
   for (let i = 0; i < 14; i++) {
     if ((await p.evaluate(() => current.prompt.text)) === "4時") break;
@@ -72,9 +73,10 @@ const assert = require("node:assert/strict");
     await p.waitForTimeout(600);
   }
   if ((await p.evaluate(() => current.prompt.text)) === "4時") {
+    await p.waitForTimeout(700);   // let any green pause or red lock from the previous question finish
     await p.fill("#answer", "");
     await type("yonji");
-    assert.ok((await cls()).includes("wrong"), "yonji is wrong for 4時");
+    assert.ok((await cls()).includes("wrong"), "yonji is wrong for 4時: " + JSON.stringify(await p.evaluate(() => ({ cls: answerEl.className, val: answerEl.value, key: current.key, held: okHold, paused, running, answers: current.answers }))));
   }
 
   // ---- Money mode ----
@@ -102,6 +104,33 @@ const assert = require("node:assert/strict");
   const full = await p.evaluate(() => current.amount === 300 ? "sanhyakuen" : "ichien");
   await type(full);
   assert.ok((await cls()).includes("wrong"), full + " is a complete wrong answer");
+  // ---- Select all / Deselect all ----
+  await p.click("#toggle");   // stop
+  await p.click('button[data-mode="numbers"]');
+  await p.click('.sel-actions button:visible:has-text("Select all")');
+  assert.equal(await p.locator('.num-ranges input:checked').count(), 20, "all number ranges ticked");
+  await p.click('.sel-actions button:visible:has-text("Deselect all")');
+  assert.equal(await p.locator('.num-ranges input:checked').count(), 0, "none ticked");
+  assert.ok(await p.isDisabled("#toggle"), "Start disabled with nothing selected");
+  assert.match(await p.textContent("#feedback"), /Tick at least one/);
+  await p.click('.num-ranges label >> nth=0');
+  assert.ok(!(await p.isDisabled("#toggle")), "Start works again after ticking one");
+  for (const m of ["time", "money"]) {
+    await p.click('button[data-mode="' + m + '"]');
+    await p.click('.sel-actions button:visible:has-text("Select all")');
+    const total = await p.locator(".level input").count();
+    assert.equal(await p.locator(".level input:checked").count(), total);
+    await p.click('.sel-actions button:visible:has-text("Deselect all")');
+    assert.equal(await p.locator(".level input:checked").count(), 0);
+    assert.ok(await p.isDisabled("#toggle"));
+    await p.click('.level >> nth=0');
+  }
+  await p.click('button[data-mode="kana"]');
+  await p.click('#kana-sel button:has-text("Select all")');
+  assert.equal(await p.locator(".table input:checked").count(), 16);
+  await p.click('#kana-sel button:has-text("Deselect all")');
+  assert.equal(await p.locator(".table input:checked").count(), 0);
+  assert.ok(await p.isDisabled("#toggle"));
   assert.deepEqual(errs, []);
   console.log("ui ok");
   await b.close();
