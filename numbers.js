@@ -1,34 +1,15 @@
 // Numbers mode: counting 0-100, typed as romaji.
-// Readings, kanji, range picker data and the round scheduler (every selected number appears
+// Range picker data and the round scheduler (every selected number appears
 // once per round; missed numbers come back sooner).
 
 const NUM_STATS_KEY = "kanatype.numbers";
 const NUM_SEL_KEY = "kanatype.numranges";
 
-const NUM_ONES = [[], ["ichi"], ["ni"], ["san"], ["yon", "shi"], ["go"], ["roku"], ["nana", "shichi"], ["hachi"], ["kyuu", "ku"]];
-const NUM_KJ = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
-
+// Readings come from the shared reader in reading.js (also used by the Time and Money topics).
 // Accepted spellings, canonical first. Short forms like "ju" are not accepted: they are a prefix of
 // the long form, and answers are judged as you type, so "ju" would be taken before "juu" was typed.
-function numReadings(n) {
-  if (n === 0) return ["zero", "rei"];
-  if (n === 100) return ["hyaku"];
-  const t = Math.floor(n / 10), o = n % 10;
-  let tens = [""];
-  if (t === 1) tens = ["juu"];
-  else if (t > 1) tens = NUM_ONES[t].filter(x => x !== "ku").map(x => x + "juu");
-  const ones = o ? NUM_ONES[o] : [""];
-  const out = [];
-  for (const a of tens) for (const b of ones) out.push(a + b);
-  return out;
-}
-
-function numKanji(n) {
-  if (n === 0) return "零";
-  if (n === 100) return "百";
-  const t = Math.floor(n / 10), o = n % 10;
-  return (t > 1 ? NUM_KJ[t] : "") + (t ? "十" : "") + NUM_KJ[o];
-}
+function numReadings(n) { return JP.number.romaji(n); }
+function numKanji(n) { return JP.number.kanji(n); }
 
 const NUM_RANGES = [[0, 10]];
 for (let s = 11; s <= 91; s += 10) NUM_RANGES.push([s, s + 9]);

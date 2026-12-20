@@ -7,3 +7,7 @@ Modes: **Kana**, **Words** and **Numbers** (0 to 100).
 Open `index.html` in a browser to run it; there is no build step.
 
 Fonts, colours and layout rules are documented in [docs/DESIGN.md](docs/DESIGN.md).
+
+Tests: `node tests/run.js` (Node 20+, no install). After editing any script or stylesheet run `node scripts/stamp.js`
+to refresh the cache-busting hashes in `index.html`.
+How topics (Numbers, Time, Money) are built: [docs/TOPICS.md](docs/TOPICS.md).
