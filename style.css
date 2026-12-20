@@ -61,6 +61,11 @@ section { background: var(--panel); border-radius: 14px; padding: 24px; margin-b
 #kana.idle { opacity: .3; cursor: default; }
 
 /* Words mode: the whole word as plain text, one fixed size for every word (scales down on small screens) */
+#kana.topic { font-size: 1rem; line-height: 1.2; cursor: help; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#kana.topic .digital { font-family: var(--font-mono); font-size: 5.2rem; line-height: 1; }
+#kana.topic .plain { font-size: 4.2rem; line-height: 1.1; }
+#kana.topic .period { font-size: 1.4rem; font-weight: 600; color: var(--muted); }
+#kana.topic .clock { display: block; max-width: 100%; height: auto; }
 #kana.word { font-size: clamp(2.6rem, 8vw, 4.4rem); line-height: 1.3; white-space: nowrap; }
 .avail { margin: 10px 0 0; }
 
@@ -174,6 +179,16 @@ button { font: inherit; cursor: pointer; border-radius: 6px; }
 /* ---------- Numbers: ranges header, round progress ---------- */
 .nums-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 12px; font-size: .8rem; color: var(--muted); }
 .nums-head h2 { margin: 0; }
+.levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.level { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; text-align: left; }
+.level.on { border-color: var(--accent); }
+.level input, .fmt input { accent-color: var(--accent); margin-top: 3px; }
+.level:focus-within, .fmt:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+.lname { display: block; font-weight: 600; font-size: .92rem; }
+.ldesc { display: block; font-size: .78rem; color: var(--muted); margin-top: 2px; }
+.formats { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--muted); font-size: .85rem; flex-wrap: wrap; }
+.fmt { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer; }
+.fmt.on { border-color: var(--accent); }
 #roundbar { height: 4px; border-radius: 2px; background: #353941; margin: 0 0 22px; overflow: hidden; }
 #roundbar[hidden] { display: none; }
 #roundfill { height: 100%; width: 0; background: var(--accent); transition: width .25s; }
