@@ -67,3 +67,9 @@ Every script and stylesheet in `index.html` has a `?v=` hash. After editing any 
   A half-typed answer, or letters that are not a real reading yet, just wait.
 - Enter judges whatever is in the box: wrong means red, the answer is shown, and the item comes back sooner.
 - Kana and Words modes are unchanged (kana turn red on the first wrong letter; words are judged on Enter).
+
+## Practice flow in Time and Money
+
+No rounds. Questions keep coming until you press Stop. Each one is the weakest of a few random picks from your levels,
+nothing repeats within the last few questions, and a miss comes back 3 to 5 questions later. The score under the answer box
+is `right first time / answered` and the longest streak of first-time-right answers this session. Numbers mode still uses rounds.

@@ -204,3 +204,28 @@ test("money: vocab holds the classic wrong readings and every right answer shape
   const { pool } = M.source({ levels: ["coins", "small", "hundreds"] });
   for (const it of pool) for (const a of it.answers) assert.ok(v.has(a), a);
 });
+
+test("scheduler (endless): no immediate repeats, weak items favoured, misses return soon", () => {
+  const src = () => T.source({ levels: ["onhour"], formats: ["digital"] });
+  const s = JP.makeScheduler({ storageKey: "e1", source: src, storage: memoryStorage(), endless: true });
+  let prev = null;
+  const seen = new Set();
+  for (let i = 0; i < 60; i++) {
+    const it = s.next();
+    assert.notEqual(it.key, prev, "no repeat back to back");
+    prev = it.key; seen.add(it.key);
+    s.noteSeen(it); s.record(it, true);
+  }
+  assert.ok(seen.size >= 10, "covers most of the pool, got " + seen.size);
+  const miss = s.next();
+  s.record(miss, false); s.requeue(miss);
+  const next5 = [1, 2, 3, 4, 5].map(() => s.next().key);
+  assert.ok(next5.includes(miss.key), "missed item returns within 5 questions");
+});
+
+test("scheduler (endless): small pools still work and generated levels vary", () => {
+  const s = JP.makeScheduler({ storageKey: "e2", source: () => M.source({ levels: ["coins"] }), storage: memoryStorage(), endless: true });
+  for (let i = 0; i < 40; i++) assert.ok(s.next().key);
+  const g = JP.makeScheduler({ storageKey: "e3", source: () => M.source({ levels: ["thousands"] }), storage: memoryStorage(), endless: true });
+  assert.ok(new Set(Array.from({ length: 30 }, () => g.next().key)).size >= 20);
+});

@@ -34,8 +34,8 @@ An **item** is what the practice card needs for one question:
   atoms: ["h:3", "m:30"] }    // what this question trains
 ```
 
-`pool` is a fixed list (every item once per round when there are 40 or fewer). `gens` are item makers for things
-that cannot be listed (any minute, any price): a round is 20 items, each the weakest of three random candidates.
+`pool` is a fixed list; `gens` are item makers for things that cannot be listed (any minute, any price). The app runs
+topics with `endless: true` (no rounds; see DESIGN.md). Without it the scheduler deals rounds, as Numbers does.
 
 Progress is kept per atom: `h:4` is the reading of 4時 wherever it appears, `p2:3` is a 3 in the hundreds place.
 Colours use the same `s-low / s-mid / s-high` classes as the kana table.

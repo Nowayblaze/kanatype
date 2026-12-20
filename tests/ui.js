@@ -59,6 +59,7 @@ const assert = require("node:assert/strict");
     await p.waitForTimeout(700);
     assert.notEqual(await p.evaluate(() => current.key), t0, "time moved on");
   }
+  assert.match(await p.textContent("#score"), /^3 \/ 3 · longest streak 3$/, "score and longest streak, no rounds");
   // the odd readings are what this mode is about: 4時 is よじ, so "yonji" is a complete wrong answer
   await p.click('.level input >> nth=0');          // add the Hours level
   await p.click('.level:has-text("On the hour") input');   // and drop On the hour
