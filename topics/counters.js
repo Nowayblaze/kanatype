@@ -25,15 +25,15 @@
   const TSU = ["", "ひとつ", "ふたつ", "みっつ", "よっつ", "いつつ", "むっつ", "ななつ", "やっつ", "ここのつ", "とお"];
 
   const COUNTERS = {
-    tsu: { id: "tsu", mark: "つ", label: "General (つ)", desc: "tsu", things: [["🍎", "apples"], ["🍪", "cookies"], ["🎁", "presents"]],
+    tsu: { id: "tsu", mark: "つ", label: "General (つ)", desc: "tsu", thing: ["apple", "apples"],
       kana: n => [TSU[n]] },
-    nin: { id: "nin", mark: "人", label: "People (人)", desc: "ri · nin", things: [["🧑", "people"], ["🧒", "children"], ["👩‍🍳", "cooks"]],
+    nin: { id: "nin", mark: "人", label: "People (人)", desc: "ri · nin", thing: ["person", "people"],
       kana: n => n === 1 ? ["ひとり"] : n === 2 ? ["ふたり"] : n === 4 ? ["よにん"] : n === 7 ? ["ななにん", "しちにん"] : [D[n] + "にん"] },
-    hon: { id: "hon", mark: "本", label: "Long things (本)", desc: "on", things: [["✏️", "pencils"], ["🍌", "bananas"], ["🍾", "bottles"]],
+    hon: { id: "hon", mark: "本", label: "Long things (本)", desc: "on", thing: ["pencil", "pencils"],
       kana: n => soundChange(n, HON) },
-    mai: { id: "mai", mark: "枚", label: "Flat things (枚)", desc: "mai", things: [["📄", "sheets of paper"], ["🎫", "tickets"], ["✉️", "envelopes"]],
+    mai: { id: "mai", mark: "枚", label: "Flat things (枚)", desc: "mai", thing: ["sheet", "sheets of paper"],
       kana: n => n === 7 ? ["ななまい", "しちまい"] : [D[n] + "まい"] },
-    hiki: { id: "hiki", mark: "匹", label: "Small animals (匹)", desc: "ki", things: [["🐟", "fish"], ["🐱", "cats"], ["🐶", "dogs"]],
+    hiki: { id: "hiki", mark: "匹", label: "Small animals (匹)", desc: "ki", thing: ["fish", "fish"],
       kana: n => soundChange(n, HIKI) },
   };
   const ORDER = ["tsu", "nin", "hon", "mai", "hiki"];
@@ -58,9 +58,9 @@
     const c = COUNTERS[counterId];
     const kanas = c.kana(n);
     const answers = JP.prune(kanas.flatMap(k => JP.kanaToRomaji(k)));
-    const thing = c.things[(n + c.mark.charCodeAt(0)) % c.things.length];
+    const thing = c.thing;
     const prompt = format === "picture"
-      ? { kind: "counter", text: n + c.mark, pics: thing[0].repeat(n), caption: thing[1] }
+      ? { kind: "counter", text: n + c.mark, icon: thing[0], count: n, caption: thing[1] }
       : { kind: "counter", text: n + c.mark };
     return {
       topic: "counters",

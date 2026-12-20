@@ -47,6 +47,16 @@
     return '<div class="yen-note' + (small ? " small" : "") + '" style="background:' + NOTE_LOOK[v] + '"><span>' + JP.withCommas(v) + "<small>円</small></span></div>";
   }
 
+  // Counters: simple drawn icons (inline SVG), so they look the same on every system. Emoji did not.
+  const ICONS = {
+    apple: '<circle cx="14" cy="24" r="9" fill="#f2a0a5"/><circle cx="26" cy="24" r="9" fill="#f2a0a5"/><path d="M20 15 Q20 8 24 5" stroke="#7d828b" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="26" cy="8" rx="5" ry="3" fill="#a6dbb2" transform="rotate(-25 26 8)"/>',
+    person: '<circle cx="20" cy="11" r="6.5" fill="#8fb4d9"/><path d="M8 35 Q8 20 20 20 Q32 20 32 35 Z" fill="#8fb4d9"/>',
+    pencil: '<path d="M30 4 L36 10 L14 32 L6 34 L8 26 Z" fill="#f2dc9b"/><path d="M8 26 L14 32 L6 34 Z" fill="#e6e6e6"/><path d="M6 34 L7.2 30 L10 32.8 Z" fill="#1b1d22"/><path d="M30 4 L36 10 L33 13 L27 7 Z" fill="#f2a0a5"/>',
+    sheet: '<path d="M9 4 H25 L33 12 V36 H9 Z" fill="#e6e6e6"/><path d="M25 4 V12 H33 Z" fill="#8a8f98"/><path d="M14 20 H28 M14 26 H28 M14 31 H23" stroke="#8a8f98" stroke-width="2" stroke-linecap="round"/>',
+    fish: '<ellipse cx="17" cy="20" rx="13" ry="9" fill="#8fb4d9"/><path d="M28 20 L38 11 L38 29 Z" fill="#8fb4d9"/><circle cx="11" cy="18" r="2" fill="#1b1d22"/>',
+  };
+  const icon = name => '<svg class="cicon" width="44" height="44" viewBox="0 0 40 40" aria-hidden="true">' + ICONS[name] + "</svg>";
+
   const KINDS = {
     tag: p => '<div class="price-tag"><span class="tag-label">価格</span><span class="tag-price">' + JP.withCommas(p.amount) + "<small>円</small></span></div>",
     coin: p => '<div class="coin-big">' + coinSvg(p.value, 3.4) + "</div>",
@@ -56,9 +66,10 @@
     analog: p => period(p.period) + analogClock(p.hour, p.minute, 230),
     digital: p => period(p.period) + '<div class="digital">' + p.text + "</div>",
     text: p => '<div class="plain">' + p.text + "</div>",
-    counter: p => '<div class="plain">' + p.text + "</div>" + (p.pics ? '<div class="pics" aria-hidden="true">' + p.pics + '</div><div class="pics-cap">' + p.caption + "</div>" : ""),
+    counter: p => '<div class="plain">' + p.text + "</div>" + (p.icon ? '<div class="pics" aria-hidden="true">' + icon(p.icon).repeat(p.count) + '</div><div class="pics-cap">' + p.caption + "</div>" : ""),
   };
 
+  JP.promptIcons = Object.keys(ICONS);
   JP.promptKinds = KINDS;
   JP.renderPrompt = prompt => {
     const f = KINDS[prompt.kind];
