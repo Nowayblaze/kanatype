@@ -1,6 +1,6 @@
 # Topics: how Numbers, Time and Money (and later counters) fit together
 
-Status: Numbers and Time are on screen. Money's engine is built and gets its screen in its own PR.
+Status: Numbers, Time and Money are on screen.
 Tests: `node tests/run.js` (no install) and, with Playwright, `node tests/ui.js`.
 
 ## The pieces

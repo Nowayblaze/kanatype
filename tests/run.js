@@ -196,3 +196,11 @@ test("scheduler: generated levels give rounds of varied items and persist stats"
   s2.reset();
   assert.equal(storage.getItem("m1"), "{}");
 });
+
+test("money: vocab holds the classic wrong readings and every right answer shape", () => {
+  const v = M.vocab();
+  for (const a of ["yonen", "sanhyakuen", "rokuhyakuen", "hachihyakuen", "sansenen", "ichihyakuen", "sanzen" + "en", "senen", "yoen", "sanbyakuen"]) assert.ok(v.has(a), a);
+  assert.ok(!v.has("qxz"));
+  const { pool } = M.source({ levels: ["coins", "small", "hundreds"] });
+  for (const it of pool) for (const a of it.answers) assert.ok(v.has(a), a);
+});

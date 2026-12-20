@@ -30,10 +30,11 @@ const MODE_INFO = {
   kana:    { name: "Kana",    glyph: "あ", desc: "Type the romaji for each kana. Tick the columns you want to practise, and mix hiragana with katakana if you like." },
   words:   { name: "Words",   glyph: "語", desc: "Type whole words in romaji. Words made only of your ticked columns come up, favouring the ones with your weaker kana." },
   numbers: { name: "Numbers", glyph: "数", desc: "Type the reading of each number in romaji. Every number in your ranges shows up once per round, and the ones you miss come back sooner." },
+  money:   { name: "Money",   glyph: "円", desc: "Read prices and amounts of yen and type them in romaji. Pick the levels you want; the ones you miss come back sooner." },
   time:    { name: "Time",    glyph: "時", desc: "Read the time in Japanese and type it in romaji. Pick the levels you want; the ones you miss come back sooner." }
 };
 // Topic modes: Time (and Money, ...) are defined in topics/*.js and share the screens below.
-const TOPIC_MODES = ["time"];
+const TOPIC_MODES = ["time", "money"];
 const TOPIC_PANEL = "topic";     // id of the Setup panel used by topic modes
 const groupEls = [...document.querySelectorAll(".toggles input")];
 
@@ -514,7 +515,7 @@ function updateModeUI() {
   hintEl.textContent = isWords
     ? "Type the word in romaji. Press Enter if you don't know it to see the answer, and Enter again for the next word. Hover the word to peek (counts as a miss). Esc stops."
     : isTopic
-    ? "Type the reading in romaji (sanji, gofun\u2026). It turns green when it is right and moves on by itself. Press Enter to check an answer you are unsure of, hover over the question to reveal it (counts as a miss), Esc to stop."
+    ? "Type the reading in romaji (" + topic().example + "). It turns green when it is right and moves on by itself. Press Enter to check an answer you are unsure of, hover over the question to reveal it (counts as a miss), Esc to stop."
     : isNums
     ? "Type the number in romaji (ichi, ni, san\u2026). It turns green when it is right and moves on by itself. Press Enter to check an answer you are unsure of, hover over the number to reveal it (counts as a miss), Esc to stop."
     : "Hover over the kana to reveal the answer (it counts as a miss). Press Esc to stop.";

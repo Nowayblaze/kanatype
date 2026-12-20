@@ -87,10 +87,34 @@
     { id: "pile", label: "Add the coins", desc: "A handful of coins and notes: work out the total, then read it", build: () => ({ pool: [], gens: [pile] }) },
   ];
 
+  let vocabCache = null;
+  // Complete readings of the amounts that can come up, plus the plain-but-wrong ones (さんひゃく, よんえん, まんえん ...),
+  // so the app can tell "typed another real or classic-mistake reading" (red) from "still typing" (waits).
+  function vocab() {
+    if (vocabCache) return vocabCache;
+    const set = new Set();
+    const addKana = k => JP.kanaToRomaji(k).forEach(r => set.add(r));
+    const amounts = [];
+    for (let a = 1; a <= 999; a++) amounts.push(a);
+    for (let a = 1000; a <= 9990; a += 10) amounts.push(a);
+    for (let a = 10000; a <= 990000; a += 1000) amounts.push(a);
+    const naive = k => k.replace(/ろっぴゃく/g, "ろくひゃく").replace(/はっぴゃく/g, "はちひゃく").replace(/さんびゃく/g, "さんひゃく")
+      .replace(/はっせん/g, "はちせん").replace(/さんぜん/g, "さんせん").replace(/^ひゃく/, "いちひゃく").replace(/^せん/, "いちせん");
+    for (const a of amounts) {
+      yenKana(a).forEach(addKana);
+      JP.number.kana(a).forEach(k => { addKana(k + "えん"); addKana(naive(k) + "えん"); });
+    }
+    for (const k of ["まんえん", "ひゃくまんえん"]) addKana(k);
+    return (vocabCache = set);
+  }
+
   JP.topics.money = {
     id: "money",
     name: "Money",
     glyph: "円",
+    defaultLevel: "coins",
+    example: "sen, gohyaku\u2026",
+    vocab,
     desc: "Read prices and amounts of yen. Type them in romaji.",
     formats: [],
     levels: LEVELS.map(l => ({ id: l.id, label: l.label, desc: l.desc, formats: null })),
