@@ -32,6 +32,26 @@
     const save = () => { try { storage && storage.setItem(key, JSON.stringify(stats)); } catch (e) {} };
 
     let deck = [], round = 0, roundSize = 0, last = null;
+    // Endless mode (options.endless): no rounds. Each question is the weakest of a few random candidates, nothing
+    // repeats within the last few questions, and a miss comes back 3 to 5 questions later.
+    const endless = !!options.endless;
+    let served = 0, pending = [], recent = [];
+    const RECENT = 6;
+    function drawEndless() {
+      const { pool, gens } = options.source();
+      const fixed = [...new Map(pool.map(i => [i.key, i])).values()];
+      const cooldown = Math.min(RECENT, Math.max(0, fixed.length - 1));
+      const skip = new Set(recent.slice(-cooldown));
+      let best = null, bestScore = Infinity;
+      for (let c = 0; c < CANDIDATES + 1; c++) {
+        const useGen = gens.length && (!fixed.length || Math.random() < 0.5);
+        const it = useGen ? gens[Math.floor(Math.random() * gens.length)]() : fixed[Math.floor(Math.random() * fixed.length)];
+        if (!it || skip.has(it.key)) continue;
+        const sc = score(it) + Math.random() * 0.5;     // weakest first, with a little shuffle
+        if (sc < bestScore) { best = it; bestScore = sc; }
+      }
+      return best || fixed.find(i => !skip.has(i.key)) || fixed[0] || (gens.length && gens[0]());
+    }
 
     const stat = atom => stats[atom] || { box: 0, seen: 0, miss: 0 };
     const isFresh = item => item.atoms.some(a => !stat(a).seen);
@@ -75,6 +95,15 @@
 
     return {
       next() {
+        if (endless) {
+          served++;
+          const d = pending.findIndex(p => p.due <= served);
+          const item = d >= 0 ? pending.splice(d, 1)[0].item : drawEndless();
+          recent.push(item.key);
+          if (recent.length > 30) recent.shift();
+          last = item;
+          return item;
+        }
         if (!deck.length) build();
         if (deck.length > 1 && last && deck[0].key === last.key) {
           const k = deck.findIndex(x => x.key !== last.key);
@@ -97,9 +126,12 @@
         item.atoms.forEach(a => { const s = stat(a); s.seen++; stats[a] = s; });
         save();
       },
-      requeue(item) { deck.splice(Math.min(deck.length, 3 + Math.floor(Math.random() * 3)), 0, item); },
-      resetSession() { deck = []; round = 0; last = null; },
-      reset() { stats = {}; save(); deck = []; round = 0; last = null; },
+      requeue(item) {
+        if (endless) { if (!pending.some(p => p.item.key === item.key)) pending.push({ item, due: served + 3 + Math.floor(Math.random() * 3) }); return; }
+        deck.splice(Math.min(deck.length, 3 + Math.floor(Math.random() * 3)), 0, item);
+      },
+      resetSession() { deck = []; round = 0; last = null; served = 0; pending = []; recent = []; },
+      reset() { stats = {}; save(); deck = []; round = 0; last = null; served = 0; pending = []; recent = []; },
       left() { return Math.min(deck.length, roundSize); },
       roundSize() { return roundSize; },
       round() { return round; },

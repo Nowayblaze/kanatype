@@ -64,6 +64,7 @@ let okHold = false, okTimer = null, okValue = "";   // counting modes: green con
 let holdValue = "";           // what the box shows while a finished word waits for Enter
 let hoverTimer = null;
 let sessionCorrect = 0, sessionTotal = 0;
+let streak = 0, bestStreak = 0;   // topic modes: right first time in a row
 // Words mode state
 let wstate = null;            // per-word progress: { n kana done, last timestamp, ms[], failed index, revealed }
 let holding = false, holdTimer = null;
@@ -212,7 +213,7 @@ function topicSel() {
 function saveTopicSel() { try { localStorage.setItem(TOPIC_SEL_KEY + topic().id, JSON.stringify(topicSel())); } catch (e) {} }
 function topicSched() {
   const t = topic();
-  if (!topicSchedCache[t.id]) topicSchedCache[t.id] = JP.makeScheduler({ storageKey: "kanatype.topic." + t.id, source: () => t.source(topicSel()) });
+  if (!topicSchedCache[t.id]) topicSchedCache[t.id] = JP.makeScheduler({ storageKey: "kanatype.topic." + t.id, endless: true, source: () => t.source(topicSel()) });
   return topicSchedCache[t.id];
 }
 function renderTopicSetup() {
@@ -222,7 +223,7 @@ function renderTopicSetup() {
   const src = t.source(sel);
   const head = document.createElement("div");
   head.className = "nums-head";
-  head.innerHTML = "<h2>Levels</h2><span>" + (src.gens.length || src.pool.length > 40 ? "random questions, 20 per round" : src.pool.length + " questions per round") + "</span>";
+  head.innerHTML = "<h2>Levels</h2><span>" + (src.gens.length ? "endless, new questions every time" : src.pool.length + " questions, endless mix") + "</span>";
   panel.appendChild(head);
   const grid = document.createElement("div");
   grid.className = "levels";
@@ -499,7 +500,7 @@ function updateModeUI() {
   resetBtn.textContent = "Reset " + info.name + " progress";
   const isTopic = isTopicMode();
   document.querySelector(".legend").hidden = isTopic;   // the colour key belongs to the kana and number tables
-  roundBar.hidden = !((mode === "numbers" || isTopic) && running);
+  roundBar.hidden = !(mode === "numbers" && running);
   const isNums = mode === "numbers";
   availEl.hidden = !isWords && !isNums && !isTopic;
   const n = isWords ? eligibleWords().length : 0;
@@ -510,7 +511,7 @@ function updateModeUI() {
     availEl.textContent = numPool().length + " numbers in your selection · every one appears once per round";
   } else if (isTopic) {
     const src = topic().source(topicSel());
-    availEl.textContent = (src.gens.length || src.pool.length > 40 ? "Random questions from your levels, 20 per round" : src.pool.length + " questions in your levels, each once per round") + " · misses come back sooner";
+    availEl.textContent = "Endless practice from your levels" + (src.gens.length ? "" : " (" + src.pool.length + " questions)") + " · the ones you miss come back sooner";
   }
   hintEl.textContent = isWords
     ? "Type the word in romaji. Press Enter if you don't know it to see the answer, and Enter again for the next word. Hover the word to peek (counts as a miss). Esc stops."
@@ -603,9 +604,7 @@ function renderScore() {
     scoreEl.textContent = sessionCorrect + " / " + sessionTotal + " · round " + numRound + " · " + numLeft() + " to go";
     roundFill.style.width = (numRoundSize ? 100 * (numRoundSize - numLeft()) / numRoundSize : 0) + "%";
   } else if (isTopicMode() && running) {
-    const sc = topicSched();
-    scoreEl.textContent = sessionCorrect + " / " + sessionTotal + " · round " + sc.round() + " · " + sc.left() + " to go";
-    roundFill.style.width = (sc.roundSize() ? 100 * (sc.roundSize() - sc.left()) / sc.roundSize() : 0) + "%";
+    scoreEl.textContent = sessionCorrect + " / " + sessionTotal + " · longest streak " + bestStreak;
   } else {
     scoreEl.textContent = sessionCorrect + " / " + sessionTotal;
   }
@@ -774,7 +773,7 @@ function markMiss() {
   if (missedThis) return;
   missedThis = true;
   if (current.isNumber) { recordNumResult(current.n, false); requeueNumber(current.n); }
-  else if (current.isTopic) { topicSched().record(current, false); topicSched().requeue(current); }
+  else if (current.isTopic) { topicSched().record(current, false); topicSched().requeue(current); streak = 0; }
   else recordResult(current.ch, false, performance.now() - shownAt);
   sessionTotal++;
   renderScore();
@@ -800,7 +799,7 @@ function acceptKana() {
     if (!missedThis) { recordNumResult(current.n, true); sessionTotal++; sessionCorrect++; }
     noteNumSeen(current.n);
   } else if (current.isTopic) {
-    if (!missedThis) { topicSched().record(current, true); sessionTotal++; sessionCorrect++; }
+    if (!missedThis) { topicSched().record(current, true); sessionTotal++; sessionCorrect++; streak++; bestStreak = Math.max(bestStreak, streak); }
     topicSched().noteSeen(current);
   } else if (!missedThis) {
     recordResult(current.ch, true, performance.now() - shownAt);
@@ -1043,11 +1042,12 @@ function start() {
   recent = [];
   resetNumberSession();
   if (isTopicMode()) topicSched().resetSession();
+  streak = bestStreak = 0;
   sinceCheck = 0;
   nextCheck = rollNextCheck();
   renderScore();
   toggleBtn.textContent = "Stop";
-  roundBar.hidden = !(mode === "numbers" || isTopicMode());
+  roundBar.hidden = mode !== "numbers";
   toggleBtn.classList.add("stop");
   toggleBtn.disabled = false;
   kanaEl.classList.remove("idle");
@@ -1078,7 +1078,7 @@ function stop() {
   if (mode === "words" && sessionWords > 0) {
     setFeedback("Session: " + sessionWords + (sessionWords === 1 ? " word" : " words") + " · " + wpm() + " wpm · " + accuracy() + "% first try", true);
   } else if ((mode === "kana" || mode === "numbers" || isTopicMode()) && sessionTotal > 0) {
-    setFeedback("Session: " + sessionCorrect + " / " + sessionTotal + " correct first try (" + accuracy() + "%)", true);
+    setFeedback("Session: " + sessionCorrect + " / " + sessionTotal + " correct first try (" + accuracy() + "%)" + (isTopicMode() && bestStreak > 1 ? " · best streak " + bestStreak : ""), true);
   } else {
     setFeedback("");
   }
