@@ -302,7 +302,7 @@ function renderNumbers() {
     cb.type = "checkbox";
     cb.checked = numSel.has(i);
     cb.addEventListener("change", () => toggleNumRange(i, cb.checked));
-    label.append(cb, document.createTextNode(r[0] + "\u2013" + r[1]));
+    label.append(cb, document.createTextNode(numRangeLabel(r)));
     ranges.appendChild(label);
   });
   panel.appendChild(ranges);

@@ -229,3 +229,16 @@ test("scheduler (endless): small pools still work and generated levels vary", ()
   const g = JP.makeScheduler({ storageKey: "e3", source: () => M.source({ levels: ["thousands"] }), storage: memoryStorage(), endless: true });
   assert.ok(new Set(Array.from({ length: 30 }, () => g.next().key)).size >= 20);
 });
+
+test("numbers: hundreds ranges build the right pools and read correctly", () => {
+  const run = code => require("vm").runInThisContext(code);   // numbers.js globals live in the shared script scope
+  assert.equal(run("NUM_RANGES.length"), 20);
+  assert.deepEqual(run("NUM_RANGES.slice(0, 3).map(r => r[0])"), [0, 11, 21]);   // old positions unchanged
+  assert.deepEqual(run("numSel = new Set([10]); numPool()"), [100, 200, 300, 400, 500, 600, 700, 800, 900]);
+  assert.equal(run("numSel = new Set([11]); numPool().length"), 99);
+  assert.equal(run("numPool()[0]"), 101);
+  assert.equal(run("numReadings(300)[0]"), "sanbyaku");
+  assert.equal(run("numReadings(808)[0]"), "happyakuhachi");
+  assert.equal(run("numKanji(999)"), "九百九十九");
+  assert.ok(run('numVocab().has("roppyaku") && !numVocab().has("qxz")'));
+});
