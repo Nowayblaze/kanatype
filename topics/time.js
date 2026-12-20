@@ -121,10 +121,12 @@
       build: () => ({ pool: [], gens: [() => makeItem({ h: rand(24), m: pick([0, 0, 30, rand(60)]) }, "digital")] }) },
   ];
 
+  let vocabCache = null;
   JP.topics.time = {
     id: "time",
     name: "Time",
     glyph: "時",
+    defaultLevel: "onhour",
     desc: "Read the time in Japanese. Type it in romaji.",
     formats: [{ id: "analog", label: "Clock face" }, { id: "digital", label: "Digital" }],
     levels: LEVELS.map(l => ({ id: l.id, label: l.label, desc: l.desc, formats: l.formats })),
@@ -139,6 +141,21 @@
         gens.push(...src.gens);
       });
       return { pool, gens };
+    },
+    // every complete reading the Time topic can ask for: lets the app tell "typed another real reading" (red)
+    // from "still typing" (waits). Built once, on first use.
+    vocab() {
+      if (vocabCache) return vocabCache;
+      const set = new Set();
+      const add = spec => kanaFor(spec).forEach(k => JP.kanaToRomaji(k).forEach(r => set.add(r)));
+      for (let h = 0; h < 24; h++) for (let m = 0; m < 60; m++) { add({ h, m }); if (h < 12) { add({ h, m, pm: false }); add({ h, m, pm: true }); } }
+      for (let m = 1; m < 60; m++) minuteKana(m).forEach(k => JP.kanaToRomaji(k).forEach(r => set.add(r)));
+      // plausible but wrong readings built the plain way (よんじ, きゅうじ, さんふん, ろくふん ...): the traps this mode teaches
+      const addKana = k => JP.kanaToRomaji(k).forEach(r => set.add(r));
+      for (let h = 0; h <= 24; h++) JP.number.kana(h).forEach(k => addKana(k + "じ"));
+      for (let m = 1; m < 60; m++) JP.number.kana(m).forEach(k => { addKana(k + "ふん"); addKana(k + "ぷん"); });
+      for (let h = 1; h <= 12; h++) JP.number.kana(h).forEach(hk => { for (let m = 1; m < 60; m++) JP.number.kana(m).forEach(mk => { addKana(hk + "じ" + mk + "ふん"); addKana(hk + "じ" + mk + "ぷん"); }); });
+      return (vocabCache = set);
     },
     // exposed for tests and for the UI's reveal line
     kanaFor, makeItem, hourKana, minuteKana,

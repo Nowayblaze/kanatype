@@ -133,6 +133,13 @@ test("time: levels build items with prompts, answers and atoms", () => {
   assert.ok(T.source({ levels: ["onhour"], formats: ["analog"] }).pool.every(i => i.prompt.kind === "analog"));
 });
 
+test("time: vocab contains every answer of every item (so a right answer is never called wrong)", () => {
+  const v = T.vocab();
+  const { pool, gens } = T.source({ levels: T.levels.map(l => l.id), formats: ["analog", "digital"] });
+  for (const it of pool.concat(gens.flatMap(g => Array.from({ length: 200 }, g)))) for (const a of it.answers) assert.ok(v.has(a), a);
+  assert.ok(v.has("yoji") && v.has("yonji") && !v.has("qxz"));   // yonji is a known trap: red as soon as typed (not accepted as an answer)
+});
+
 /* ---------- money ---------- */
 const M = JP.topics.money;
 const yen = a => M.makeItem(a).answers;

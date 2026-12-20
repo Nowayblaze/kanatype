@@ -42,6 +42,39 @@ const assert = require("node:assert/strict");
   assert.ok(!(await cls() || "").includes("wrong"), "gibberish waits");
   await p.keyboard.press("Enter");
   assert.ok((await cls()).includes("wrong"), "Enter judges it wrong");
+
+  // ---- Time mode ----
+  await p.click("#toggle");   // stop numbers
+  await p.click('button[data-mode="time"]');
+  assert.equal(await p.textContent("#mode-title"), "Time");
+  await p.click("#toggle");
+  assert.ok(await p.$("#kana .clock, #kana .digital"), "clock or digital time is drawn");
+  for (let i = 0; i < 3; i++) {
+    const t0 = await p.evaluate(() => current.key);
+    const ans = await p.evaluate(() => current.answers[0]);
+    await type(ans.slice(0, -1));
+    assert.ok(!(await cls() || "").includes("wrong"), "partial time not red");
+    await type(ans.slice(-1));
+    assert.ok((await cls()).includes("ok"), "time answer green");
+    await p.waitForTimeout(700);
+    assert.notEqual(await p.evaluate(() => current.key), t0, "time moved on");
+  }
+  // the odd readings are what this mode is about: 4時 is よじ, so "yonji" is a complete wrong answer
+  await p.click('.level input >> nth=0');          // add the Hours level
+  await p.click('.level:has-text("On the hour") input');   // and drop On the hour
+  await p.waitForTimeout(100);
+  for (let i = 0; i < 14; i++) {
+    if ((await p.evaluate(() => current.prompt.text)) === "4時") break;
+    await p.keyboard.press("Enter"); await p.waitForTimeout(500);
+    await p.evaluate(() => finishConfirm());
+    await type(await p.evaluate(() => current.answers[0]));
+    await p.waitForTimeout(600);
+  }
+  if ((await p.evaluate(() => current.prompt.text)) === "4時") {
+    await p.fill("#answer", "");
+    await type("yonji");
+    assert.ok((await cls()).includes("wrong"), "yonji is wrong for 4時");
+  }
   assert.deepEqual(errs, []);
   console.log("ui ok");
   await b.close();

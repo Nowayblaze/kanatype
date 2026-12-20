@@ -29,8 +29,12 @@ const toolbarEl = document.querySelector(".toolbar");
 const MODE_INFO = {
   kana:    { name: "Kana",    glyph: "あ", desc: "Type the romaji for each kana. Tick the columns you want to practise, and mix hiragana with katakana if you like." },
   words:   { name: "Words",   glyph: "語", desc: "Type whole words in romaji. Words made only of your ticked columns come up, favouring the ones with your weaker kana." },
-  numbers: { name: "Numbers", glyph: "数", desc: "Type the reading of each number in romaji. Every number in your ranges shows up once per round, and the ones you miss come back sooner." }
+  numbers: { name: "Numbers", glyph: "数", desc: "Type the reading of each number in romaji. Every number in your ranges shows up once per round, and the ones you miss come back sooner." },
+  time:    { name: "Time",    glyph: "時", desc: "Read the time in Japanese and type it in romaji. Pick the levels you want; the ones you miss come back sooner." }
 };
+// Topic modes: Time (and Money, ...) are defined in topics/*.js and share the screens below.
+const TOPIC_MODES = ["time"];
+const TOPIC_PANEL = "topic";     // id of the Setup panel used by topic modes
 const groupEls = [...document.querySelectorAll(".toggles input")];
 
 const ROWS_KEY = "kanatype.rows";
@@ -95,7 +99,7 @@ function loadScript() {
   return SCRIPTS[0].id;
 }
 function loadMode() {
-  try { const m = localStorage.getItem(MODE_KEY); if (m === "words" || m === "numbers") return m; } catch (e) {}
+  try { const m = localStorage.getItem(MODE_KEY); if (m === "words" || m === "numbers" || TOPIC_MODES.includes(m)) return m; } catch (e) {}
   return "kana";
 }
 function saveRows() {
@@ -177,6 +181,106 @@ function buildTable() {
   numPanel.className = "table-scroll nums";
   numPanel.dataset.script = NUMS;
   panelsEl.appendChild(numPanel);
+
+  // Topic modes (Time, ...): one shared Setup panel
+  const topicPanel = document.createElement("div");
+  topicPanel.className = "table-scroll topic-setup";
+  topicPanel.dataset.script = TOPIC_PANEL;
+  panelsEl.appendChild(topicPanel);
+}
+
+/* ---------- Topic modes: levels + format picker, scheduler ---------- */
+const TOPIC_SEL_KEY = "kanatype.topicsel.";
+const topicSelCache = {}, topicSchedCache = {};
+function isTopicMode() { return TOPIC_MODES.includes(mode); }
+function topic() { return JP.topics[mode]; }
+function topicSel() {
+  const t = topic();
+  if (!topicSelCache[t.id]) {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(TOPIC_SEL_KEY + t.id)); } catch (e) {}
+    const levels = (saved && saved.levels || []).filter(id => t.levels.some(l => l.id === id));
+    const formats = (saved && saved.formats || []).filter(id => t.formats.some(f => f.id === id));
+    topicSelCache[t.id] = {
+      levels: levels.length ? levels : [t.defaultLevel || t.levels[0].id],
+      formats: formats.length ? formats : t.formats.map(f => f.id),
+    };
+  }
+  return topicSelCache[t.id];
+}
+function saveTopicSel() { try { localStorage.setItem(TOPIC_SEL_KEY + topic().id, JSON.stringify(topicSel())); } catch (e) {} }
+function topicSched() {
+  const t = topic();
+  if (!topicSchedCache[t.id]) topicSchedCache[t.id] = JP.makeScheduler({ storageKey: "kanatype.topic." + t.id, source: () => t.source(topicSel()) });
+  return topicSchedCache[t.id];
+}
+function renderTopicSetup() {
+  const panel = panelsEl.querySelector('[data-script="' + TOPIC_PANEL + '"]');
+  const t = topic(), sel = topicSel();
+  panel.innerHTML = "";
+  const src = t.source(sel);
+  const head = document.createElement("div");
+  head.className = "nums-head";
+  head.innerHTML = "<h2>Levels</h2><span>" + (src.gens.length || src.pool.length > 40 ? "random questions, 20 per round" : src.pool.length + " questions per round") + "</span>";
+  panel.appendChild(head);
+  const grid = document.createElement("div");
+  grid.className = "levels";
+  t.levels.forEach(l => {
+    const label = document.createElement("label");
+    const on = sel.levels.includes(l.id);
+    label.className = "level" + (on ? " on" : "");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = on;
+    cb.addEventListener("change", () => toggleTopicLevel(l.id, cb.checked));
+    const text = document.createElement("span");
+    text.innerHTML = '<span class="lname"></span><span class="ldesc"></span>';
+    text.querySelector(".lname").textContent = l.label;
+    text.querySelector(".ldesc").textContent = l.desc;
+    label.append(cb, text);
+    grid.appendChild(label);
+  });
+  panel.appendChild(grid);
+  if (t.formats.length) {
+    const row = document.createElement("div");
+    row.className = "formats";
+    row.append(document.createTextNode("Show as"));
+    t.formats.forEach(f => {
+      const label = document.createElement("label");
+      const on = sel.formats.includes(f.id);
+      label.className = "fmt" + (on ? " on" : "");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = on;
+      cb.addEventListener("change", () => toggleTopicFormat(f.id, cb.checked));
+      label.append(cb, document.createTextNode(f.label));
+      row.appendChild(label);
+    });
+    panel.appendChild(row);
+  }
+}
+function topicSelectionChanged() {
+  saveTopicSel();
+  topicSched().resetSession();
+  updateTable();
+  updateModeUI();
+  if (running && isTopicMode()) showNext();
+}
+function toggleTopicLevel(id, on) {
+  const sel = topicSel();
+  const next = new Set(sel.levels);
+  if (on) next.add(id); else next.delete(id);
+  if (!next.size) next.add(id);              // always keep at least one level
+  sel.levels = topic().levels.map(l => l.id).filter(x => next.has(x));
+  topicSelectionChanged();
+}
+function toggleTopicFormat(id, on) {
+  const sel = topicSel();
+  const next = new Set(sel.formats);
+  if (on) next.add(id); else next.delete(id);
+  if (!next.size) next.add(id);
+  sel.formats = topic().formats.map(f => f.id).filter(x => next.has(x));
+  topicSelectionChanged();
 }
 
 /* ---------- Numbers: range picker + one tile per number ---------- */
@@ -285,12 +389,13 @@ function updateTable() {
   // "Your words" only exists in Words mode and the numbers tab in Numbers mode; fall back to a script tab otherwise
   if (activeScript === MINE && mode !== "words") activeScript = lastScript;
   if (mode === "numbers") activeScript = NUMS;
-  else if (activeScript === NUMS) activeScript = lastScript;
+  else if (isTopicMode()) activeScript = TOPIC_PANEL;
+  else if (activeScript === NUMS || activeScript === TOPIC_PANEL) activeScript = lastScript;
   // tabs: label, selected state, and how many columns are ticked in that script
   tabsEl.querySelectorAll("button").forEach(tab => {
     tab.setAttribute("aria-selected", tab.dataset.script === activeScript);
     if (tab.dataset.script === NUMS) { tab.hidden = true; return; }
-    if (mode === "numbers") { tab.hidden = true; return; }
+    if (mode === "numbers" || isTopicMode()) { tab.hidden = true; return; }
     tab.hidden = false;
     if (tab.dataset.script === MINE) {
       const seen = Object.values(wordStats).filter(s => s.seen > 0).length;
@@ -305,10 +410,12 @@ function updateTable() {
   panelsEl.querySelectorAll(".table-scroll").forEach(p => { p.hidden = p.dataset.script !== activeScript; });
   if (activeScript === MINE) renderMine();
   if (activeScript === NUMS) renderNumbers();
-  // All / Regular / Dakuten toggles act on the visible script (not on "Your words" or Numbers)
-  toolbarEl.hidden = activeScript === NUMS;
-  togglesEl.hidden = activeScript === MINE || activeScript === NUMS;
-  if (activeScript !== MINE && activeScript !== NUMS) {
+  if (activeScript === TOPIC_PANEL) renderTopicSetup();
+  // All / Regular / Dakuten toggles act on the visible script (not on "Your words", Numbers or topics)
+  const kanaTable = activeScript !== MINE && activeScript !== NUMS && activeScript !== TOPIC_PANEL;
+  toolbarEl.hidden = activeScript === NUMS || activeScript === TOPIC_PANEL;
+  togglesEl.hidden = !kanaTable;
+  if (kanaTable) {
     groupEls.forEach(cb => {
       const rows = groupRows(activeScript, cb.dataset.group);
       const n = rows.filter(r => selected.has(r.id)).length;
@@ -345,6 +452,7 @@ nudgeEl.addEventListener("click", () => setMode("words"));
 
 function inPool(item) {
   if (item.isNumber) return numSel.size > 0;
+  if (item.isTopic) return true;
   return item.isWord ? item.rows.every(r => selected.has(r)) : selected.has(item.row);
 }
 
@@ -375,7 +483,7 @@ function eligibleWords() {
   return WORDS.filter(x => x.supported && x.rows.every(r => selected.has(r)));
 }
 
-function idleGlyph() { return mode === "words" ? "ことば" : mode === "numbers" ? "数" : "かな"; }
+function idleGlyph() { return mode === "words" ? "ことば" : mode === "numbers" ? "数" : isTopicMode() ? topic().glyph : "かな"; }
 
 // Keeps the mode switch, the idle card, the Start button and the "N words available" line in sync.
 function updateModeUI() {
@@ -388,29 +496,39 @@ function updateModeUI() {
   modeBtnGlyph.textContent = info.glyph;
   document.title = info.name + " \u00b7 kanatype";
   resetBtn.textContent = "Reset " + info.name + " progress";
-  roundBar.hidden = !(mode === "numbers" && running);
+  const isTopic = isTopicMode();
+  document.querySelector(".legend").hidden = isTopic;   // the colour key belongs to the kana and number tables
+  roundBar.hidden = !((mode === "numbers" || isTopic) && running);
   const isNums = mode === "numbers";
-  availEl.hidden = !isWords && !isNums;
+  availEl.hidden = !isWords && !isNums && !isTopic;
   const n = isWords ? eligibleWords().length : 0;
   if (isWords) {
     availEl.textContent = n + (n === 1 ? " word" : " words") + " available with your selection" +
       (n < SUPPORTED_WORD_COUNT ? " · tick more columns to unlock more" : "");
   } else if (isNums) {
     availEl.textContent = numPool().length + " numbers in your selection · every one appears once per round";
+  } else if (isTopic) {
+    const src = topic().source(topicSel());
+    availEl.textContent = (src.gens.length || src.pool.length > 40 ? "Random questions from your levels, 20 per round" : src.pool.length + " questions in your levels, each once per round") + " · misses come back sooner";
   }
   hintEl.textContent = isWords
     ? "Type the word in romaji. Press Enter if you don't know it to see the answer, and Enter again for the next word. Hover the word to peek (counts as a miss). Esc stops."
+    : isTopic
+    ? "Type the reading in romaji (sanji, gofun\u2026). It turns green when it is right and moves on by itself. Press Enter to check an answer you are unsure of, hover over the question to reveal it (counts as a miss), Esc to stop."
     : isNums
     ? "Type the number in romaji (ichi, ni, san\u2026). It turns green when it is right and moves on by itself. Press Enter to check an answer you are unsure of, hover over the number to reveal it (counts as a miss), Esc to stop."
     : "Hover over the kana to reveal the answer (it counts as a miss). Press Esc to stop.";
   pickerHintEl.textContent = isNums
     ? "Tick ranges to practice them. Numbers you miss come back sooner. Colours show how well you know each number."
+    : isTopic
+    ? "Tick the levels you want to practise. You can mix them; the ones you miss come back sooner."
     : PICKER_HINT;
   const locked = isWords && n < MIN_WORDS;
   toggleBtn.disabled = locked && !running;
   if (!running) {
     kanaEl.textContent = idleGlyph();
     kanaEl.classList.toggle("word", isWords);
+    kanaEl.classList.remove("topic");
     kanaEl.classList.add("idle");
     if (locked) setFeedback(LOCK_MSG, true);
     else if (feedbackEl.textContent === LOCK_MSG) setFeedback("");
@@ -447,6 +565,7 @@ function pool() { return ALL_KANA.filter(k => selected.has(k.row)); }
 
 function pickNext() {
   if (mode === "numbers") return nextNumber();
+  if (isTopicMode()) { const it = topicSched().next(); it.isTopic = true; it.ch = it.kj; return it; }
   const p = pool();
   const options = p.length > 1 ? p.filter(k => !current || k.ch !== current.ch) : p;
   return weightedPick(options, options.map(k => weight(k.ch)));
@@ -482,6 +601,10 @@ function renderScore() {
   } else if (mode === "numbers" && running) {
     scoreEl.textContent = sessionCorrect + " / " + sessionTotal + " · round " + numRound + " · " + numLeft() + " to go";
     roundFill.style.width = (numRoundSize ? 100 * (numRoundSize - numLeft()) / numRoundSize : 0) + "%";
+  } else if (isTopicMode() && running) {
+    const sc = topicSched();
+    scoreEl.textContent = sessionCorrect + " / " + sessionTotal + " · round " + sc.round() + " · " + sc.left() + " to go";
+    roundFill.style.width = (sc.roundSize() ? 100 * (sc.roundSize() - sc.left()) / sc.roundSize() : 0) + "%";
   } else {
     scoreEl.textContent = sessionCorrect + " / " + sessionTotal;
   }
@@ -586,7 +709,9 @@ function showNext() {
   } else {
     current = pickNext();
     kanaEl.classList.remove("word");
-    kanaEl.textContent = current.ch;
+    kanaEl.classList.toggle("topic", !!current.isTopic);
+    if (current.isTopic) kanaEl.innerHTML = JP.renderPrompt(current.prompt);
+    else kanaEl.textContent = current.ch;
   }
   answerEl.value = "";
   answerEl.classList.remove("wrong", "right", "ok");
@@ -596,7 +721,7 @@ function showNext() {
   lockUntil = 0;
   shownAt = performance.now();
   if (wstate) wstate.last = shownAt;
-  if (mode === "numbers") renderScore();
+  if (mode === "numbers" || isTopicMode()) renderScore();
 }
 
 function advance() {
@@ -648,6 +773,7 @@ function markMiss() {
   if (missedThis) return;
   missedThis = true;
   if (current.isNumber) { recordNumResult(current.n, false); requeueNumber(current.n); }
+  else if (current.isTopic) { topicSched().record(current, false); topicSched().requeue(current); }
   else recordResult(current.ch, false, performance.now() - shownAt);
   sessionTotal++;
   renderScore();
@@ -672,6 +798,9 @@ function acceptKana() {
   if (current.isNumber) {
     if (!missedThis) { recordNumResult(current.n, true); sessionTotal++; sessionCorrect++; }
     noteNumSeen(current.n);
+  } else if (current.isTopic) {
+    if (!missedThis) { topicSched().record(current, true); sessionTotal++; sessionCorrect++; }
+    topicSched().noteSeen(current);
   } else if (!missedThis) {
     recordResult(current.ch, true, performance.now() - shownAt);
     sessionTotal++;
@@ -679,7 +808,7 @@ function acceptKana() {
   }
   renderScore();
   updateTable();
-  if (current.isNumber) { confirmThenNext(); return; }   // counting: show green for a moment, then move on
+  if (current.isNumber || current.isTopic) { confirmThenNext(); return; }   // counting: show green for a moment, then move on
   showNext();
   answerEl.classList.add("right");
 }
@@ -692,7 +821,7 @@ function confirmThenNext() {
   hideTip(true);
   answerEl.classList.remove("wrong");
   answerEl.classList.add("ok");
-  setFeedback(current.kj, true);
+  setFeedback(current.isTopic ? current.kj + " \u00b7 " + current.kana : current.kj, true);
   clearTimeout(okTimer);
   okTimer = setTimeout(finishConfirm, OK_HOLD_MS);
 }
@@ -798,15 +927,15 @@ function rejectKana(val) {
   showAnswer();
   // Tell the learner what they actually typed, if it is a real kana (helps with look-alikes).
   const other = current.isNumber ? null : ALL_KANA.find(k => k.answers.includes(val));
-  setFeedback("✕ " + (other ? "“" + val + "” is " + other.ch + ". " : "") + "Type " + current.romaji + " to continue");
+  setFeedback("✕ " + (other ? "“" + val + "” is " + other.ch + ". " : "") + (current.note ? current.note + " · " : "") + "Type " + current.romaji + " to continue");
   flashWrong();
 }
 
 // Counting modes are forgiving while you type. Only a complete answer that is wrong (you typed another
 // real reading, like "ichi" for 4) turns red straight away; anything else that is not (yet) right just
 // waits. Enter judges whatever is in the box.
-function isCountingItem(item) { return !!(item && item.isNumber); }
-function completeReadings(item) { return item.isNumber ? numVocab() : new Set(); }
+function isCountingItem(item) { return !!(item && (item.isNumber || item.isTopic)); }
+function completeReadings(item) { return item.isNumber ? numVocab() : topic().vocab(); }
 function typedValue() {
   return isCountingItem(current) ? JP.normalizeInput(answerEl.value) : answerEl.value.trim().toLowerCase();
 }
@@ -912,11 +1041,12 @@ function start() {
   sessionCorrect = sessionTotal = sessionWords = sessionMs = 0;
   recent = [];
   resetNumberSession();
+  if (isTopicMode()) topicSched().resetSession();
   sinceCheck = 0;
   nextCheck = rollNextCheck();
   renderScore();
   toggleBtn.textContent = "Stop";
-  roundBar.hidden = mode !== "numbers";
+  roundBar.hidden = !(mode === "numbers" || isTopicMode());
   toggleBtn.classList.add("stop");
   toggleBtn.disabled = false;
   kanaEl.classList.remove("idle");
@@ -946,7 +1076,7 @@ function stop() {
   answerEl.placeholder = "Press Start";
   if (mode === "words" && sessionWords > 0) {
     setFeedback("Session: " + sessionWords + (sessionWords === 1 ? " word" : " words") + " · " + wpm() + " wpm · " + accuracy() + "% first try", true);
-  } else if ((mode === "kana" || mode === "numbers") && sessionTotal > 0) {
+  } else if ((mode === "kana" || mode === "numbers" || isTopicMode()) && sessionTotal > 0) {
     setFeedback("Session: " + sessionCorrect + " / " + sessionTotal + " correct first try (" + accuracy() + "%)", true);
   } else {
     setFeedback("");
@@ -996,6 +1126,7 @@ resetBtn.addEventListener("click", () => {
   const name = MODE_INFO[mode].name;
   if (!confirm("Reset your " + name + " progress?")) return;
   if (mode === "numbers") resetNumberStats();
+  else if (isTopicMode()) topicSched().reset();
   else if (mode === "words") { wordStats = {}; saveWords(); }
   else { stats = {}; saveStats(); }
   sessionCorrect = sessionTotal = sessionWords = sessionMs = 0;

@@ -1,7 +1,7 @@
 # Topics: how Numbers, Time and Money (and later counters) fit together
 
-Status: the engine below is built and tested (`npm`-free: `node tests/run.js`). Only Numbers is wired into the UI so
-far. Time and Money get their screens once the layout is chosen (see the comparison page in the PR).
+Status: Numbers and Time are on screen. Money's engine is built and gets its screen in its own PR.
+Tests: `node tests/run.js` (no install) and, with Playwright, `node tests/ui.js`.
 
 ## The pieces
 
@@ -11,6 +11,7 @@ far. Time and Money get their screens once the layout is chosen (see the compari
 | `scheduler.js` | Rounds, weak items coming back sooner, progress stored per *atom*. No DOM. |
 | `topics/time.js` | Time: what to show, which readings count. |
 | `topics/money.js` | Money: same, for yen. |
+| `prompts.js` | Draws a question's `prompt` (clock face, digital time, text, ...) as HTML. |
 | `numbers.js` | Numbers mode (0-100). Uses the shared reader; has its own scheduler for now. |
 
 A **topic** is an object on `JP.topics.<id>`:
@@ -39,12 +40,16 @@ that cannot be listed (any minute, any price): a round is 20 items, each the wea
 Progress is kept per atom: `h:4` is the reading of 4時 wherever it appears, `p2:3` is a 3 in the hundreds place.
 Colours use the same `s-low / s-mid / s-high` classes as the kana table.
 
+A topic can also provide `vocab()`: every complete reading someone might plausibly type, including the common wrong ones
+(よんじ, きゅうじ). Counting modes turn red as soon as the typed text is in that set but is not a way to read the question;
+text that is not in it just waits (until Enter). See "Marking answers" in DESIGN.md.
+
 ### Adding a topic (counters, dates, ...)
 
 1. `topics/<id>.js`: write the reading rules (use `JP.number.kana(n, { ones })` for the number part), the items and levels.
 2. Add the script tag to `index.html` and run `node scripts/stamp.js`.
 3. Tests in `tests/run.js`: the sound changes you care about, plus the "no answer is a prefix of another" loop.
-4. Add it to the mode list in the UI (see "Adding a mode" in DESIGN.md).
+4. Add it to `TOPIC_MODES` and `MODE_INFO` in `app.js`, a button under Counting in `index.html`, and any new prompt kinds to `prompts.js`. The levels, formats, scheduler, reset and marking are shared.
 
 ## Reading rules
 
