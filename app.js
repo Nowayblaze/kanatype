@@ -47,6 +47,7 @@ const HOVER_REVEAL_MS = 350;  // hover delay before the answer is revealed (avoi
 const MIN_WORDS = 5;          // words needed in the pool before Words mode can start
 const COOLDOWN = 20;          // a word is not repeated within this many words
 const LOCK_MSG = "Tick a few more columns to unlock words";
+const EMPTY_MSG = "Tick at least one option to start";
 const NUDGE_KEY = "kanatype.nudged";
 const MINE = "mine";          // id of the "Your words" tab (Words mode only)
 const NUMS = "nums";          // id of the Numbers tab (Numbers mode only)
@@ -224,6 +225,7 @@ function renderTopicSetup() {
   const head = document.createElement("div");
   head.className = "nums-head";
   head.innerHTML = "<h2>Levels</h2><span>" + (src.gens.length ? "endless, new questions every time" : src.pool.length + " questions, endless mix") + "</span>";
+  head.appendChild(selectButtons(() => setAllTopicLevels(true), () => setAllTopicLevels(false)));
   panel.appendChild(head);
   const grid = document.createElement("div");
   grid.className = "levels";
@@ -268,6 +270,15 @@ function topicSelectionChanged() {
   updateModeUI();
   if (running && isTopicMode()) showNext();
 }
+function setAllTopicLevels(on) {
+  topicSel().levels = on ? topic().levels.map(l => l.id) : [];
+  saveTopicSel();
+  topicSched().resetSession();
+  if (!on && running) stop();
+  updateTable();
+  updateModeUI();
+  if (on && running && isTopicMode()) showNext();
+}
 function toggleTopicLevel(id, on) {
   const sel = topicSel();
   const next = new Set(sel.levels);
@@ -292,6 +303,7 @@ function renderNumbers() {
   const head = document.createElement("div");
   head.className = "nums-head";
   head.innerHTML = "<h2>Ranges</h2><span>" + numPool().length + " numbers selected</span>";
+  head.appendChild(selectButtons(() => setAllNumRanges(true), () => setAllNumRanges(false)));
   panel.appendChild(head);
   const ranges = document.createElement("div");
   ranges.className = "num-ranges";
@@ -315,6 +327,15 @@ function renderNumbers() {
     grid.appendChild(cell);
   });
   panel.appendChild(grid);
+}
+function setAllNumRanges(on) {
+  numSel = on ? new Set(NUM_RANGES.map((_, i) => i)) : new Set();
+  saveNumSel();
+  resetNumberSession();
+  if (!on && running) stop();
+  updateTable();
+  updateModeUI();
+  if (on && running && mode === "numbers") showNext();
 }
 function toggleNumRange(i, on) {
   if (on) numSel.add(i); else numSel.delete(i);
@@ -417,6 +438,7 @@ function updateTable() {
   const kanaTable = activeScript !== MINE && activeScript !== NUMS && activeScript !== TOPIC_PANEL;
   toolbarEl.hidden = activeScript === NUMS || activeScript === TOPIC_PANEL;
   togglesEl.hidden = !kanaTable;
+  document.getElementById("kana-sel").hidden = !kanaTable;
   if (kanaTable) {
     groupEls.forEach(cb => {
       const rows = groupRows(activeScript, cb.dataset.group);
@@ -458,14 +480,29 @@ function inPool(item) {
   return item.isWord ? item.rows.every(r => selected.has(r)) : selected.has(item.row);
 }
 
-function setRows(ids) {
+// Small "Select all / Deselect all" pair used by every picker.
+function selectButtons(onAll, onNone) {
+  const wrap = document.createElement("div");
+  wrap.className = "sel-actions";
+  [["Select all", onAll], ["Deselect all", onNone]].forEach(([label, fn]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.addEventListener("click", fn);
+    wrap.appendChild(b);
+  });
+  return wrap;
+}
+
+function setRows(ids, allowEmpty) {
   selected = new Set(ids);
-  if (selected.size === 0) selected.add(ROWS[0].id); // always keep at least one row
+  if (selected.size === 0 && !allowEmpty) selected.add(ROWS[0].id); // single clicks always keep at least one row; Deselect all may empty it
   saveRows();
   updateTable();
   updateModeUI();
   if (running) {
-    if (mode === "words" && eligibleWords().length < MIN_WORDS) stop(); // not enough words left to practice
+    if (selected.size === 0) stop();
+    else if (mode === "words" && eligibleWords().length < MIN_WORDS) stop(); // not enough words left to practice
     else if (!inPool(current)) showNext();
   }
 }
@@ -474,6 +511,12 @@ function toggleRow(id, on) {
   if (on) next.add(id); else next.delete(id);
   setRows([...next]);
 }
+function setScriptRows(on) {
+  const next = new Set(selected);
+  groupRows(activeScript, "all").forEach(r => on ? next.add(r.id) : next.delete(r.id));
+  setRows([...next], true);
+}
+document.getElementById("kana-sel").append(...selectButtons(() => setScriptRows(true), () => setScriptRows(false)).children);
 groupEls.forEach(cb => cb.addEventListener("change", () => {
   const next = new Set(selected);
   groupRows(activeScript, cb.dataset.group).forEach(r => cb.checked ? next.add(r.id) : next.delete(r.id));
@@ -526,14 +569,16 @@ function updateModeUI() {
     ? "Tick the levels you want to practise. You can mix them; the ones you miss come back sooner."
     : PICKER_HINT;
   const locked = isWords && n < MIN_WORDS;
-  toggleBtn.disabled = locked && !running;
+  const empty = (mode === "numbers" && numSel.size === 0) || (isTopic && topicSel().levels.length === 0) || ((mode === "kana" || isWords) && selected.size === 0);
+  toggleBtn.disabled = (locked || empty) && !running;
   if (!running) {
     kanaEl.textContent = idleGlyph();
     kanaEl.classList.toggle("word", isWords);
     kanaEl.classList.remove("topic");
     kanaEl.classList.add("idle");
-    if (locked) setFeedback(LOCK_MSG, true);
-    else if (feedbackEl.textContent === LOCK_MSG) setFeedback("");
+    if (empty) setFeedback(EMPTY_MSG, true);
+    else if (locked) setFeedback(LOCK_MSG, true);
+    else if (feedbackEl.textContent === LOCK_MSG || feedbackEl.textContent === EMPTY_MSG) setFeedback("");
   }
 }
 

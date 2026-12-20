@@ -229,3 +229,10 @@ button { font: inherit; cursor: pointer; border-radius: 6px; }
 /* answers and romaji labels are set in the monospace face */
 #answer, #tip, .cell .ro { font-family: var(--font-mono); }
 #tip { font-weight: 500; }   /* only the 500 weight of the mono face is loaded; avoids faux bold */
+
+/* Select all / Deselect all */
+.sel-actions { display: flex; gap: 8px; }
+.sel-actions button { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 4px 12px; font-size: .8rem; min-height: 30px; }
+.sel-actions button:hover { color: var(--text); border-color: #3d424b; }
+.sel-actions button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.nums-head { flex-wrap: wrap; gap: 8px; }

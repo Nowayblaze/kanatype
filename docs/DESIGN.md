@@ -73,3 +73,9 @@ Every script and stylesheet in `index.html` has a `?v=` hash. After editing any 
 No rounds. Questions keep coming until you press Stop. Each one is the weakest of a few random picks from your levels,
 nothing repeats within the last few questions, and a miss comes back 3 to 5 questions later. The score under the answer box
 is `right first time / answered` and the longest streak of first-time-right answers this session. Numbers mode still uses rounds.
+
+## Select all / Deselect all
+
+Every picker has the pair of buttons: the kana table (acts on the script tab you are looking at), Numbers ranges, and Time and Money levels.
+Deselect all can leave nothing ticked; Start is then disabled with "Tick at least one option to start". Ticking or unticking a single
+item still always keeps at least one.
