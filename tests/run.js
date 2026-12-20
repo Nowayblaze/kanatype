@@ -242,3 +242,40 @@ test("numbers: hundreds ranges build the right pools and read correctly", () => 
   assert.equal(run("numKanji(999)"), "九百九十九");
   assert.ok(run('numVocab().has("roppyaku") && !numVocab().has("qxz")'));
 });
+
+/* ---------- counters ---------- */
+const CT = JP.topics.counters;
+const cnt = (c, n) => CT.makeItem(c, n, "text").answers;
+
+test("counters: readings and sound changes", () => {
+  hasA(cnt("tsu", 1), "hitotsu"); hasA(cnt("tsu", 3), "mittsu"); hasA(cnt("tsu", 9), "kokonotsu"); hasA(cnt("tsu", 10), "too");
+  lacksA(cnt("tsu", 3), "santsu");
+  hasA(cnt("nin", 1), "hitori"); hasA(cnt("nin", 2), "futari"); hasA(cnt("nin", 3), "sannin"); hasA(cnt("nin", 4), "yonin");
+  hasA(cnt("nin", 7), "shichinin"); hasA(cnt("nin", 7), "nananin"); lacksA(cnt("nin", 4), "yonnin"); lacksA(cnt("nin", 1), "ichinin");
+  const hon = { 1: "ippon", 2: "nihon", 3: "sanbon", 4: "yonhon", 5: "gohon", 6: "roppon", 7: "nanahon", 8: "happon", 9: "kyuuhon", 10: "juppon" };
+  for (const [n, s] of Object.entries(hon)) hasA(cnt("hon", +n), s);
+  hasA(cnt("hon", 10), "jippon"); lacksA(cnt("hon", 3), "sanhon"); lacksA(cnt("hon", 1), "ichihon");
+  hasA(cnt("hiki", 1), "ippiki"); hasA(cnt("hiki", 3), "sanbiki"); hasA(cnt("hiki", 6), "roppiki"); hasA(cnt("hiki", 8), "happiki"); hasA(cnt("hiki", 4), "yonhiki");
+  hasA(cnt("mai", 3), "sanmai"); hasA(cnt("mai", 10), "juumai");
+});
+
+test("counters: no answer is a prefix of another", () => {
+  for (const c of ["tsu", "nin", "hon", "mai", "hiki"]) for (let n = 1; n <= 10; n++) {
+    const l = cnt(c, n);
+    for (const x of l) for (const y of l) if (x !== y) assert.ok(!y.startsWith(x), c + n + " " + x + " / " + y);
+  }
+});
+
+test("counters: levels, pictures and vocab", () => {
+  const all = CT.levels.map(l => l.id);
+  assert.deepEqual(all, ["tsu", "nin", "hon", "mai", "hiki"]);
+  assert.equal(CT.source({ levels: all, formats: ["text"] }).pool.length, 50);
+  assert.equal(CT.source({ levels: ["hon"], formats: ["text", "picture"] }).pool.length, 20);
+  const pic = CT.makeItem("hon", 3, "picture");
+  assert.ok(pic.prompt.pics.length > 0);
+  assert.ok(pic.prompt.caption && pic.note && pic.atoms[0] === "hon:3");
+  const v = CT.vocab();
+  for (const it of CT.source({ levels: all, formats: ["text"] }).pool) for (const a of it.answers) assert.ok(v.has(a), a);
+  for (const w of ["sanhon", "yonnin", "ichitsu", "hitonin", "ichihon", "yohon"]) assert.ok(v.has(w), w + " is a known trap");
+  assert.ok(!v.has("qxz"));
+});

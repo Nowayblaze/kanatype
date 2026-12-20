@@ -1,6 +1,6 @@
 # Topics: how Numbers, Time and Money (and later counters) fit together
 
-Status: Numbers, Time and Money are on screen.
+Status: Numbers, Time, Money and Counters are on screen.
 Tests: `node tests/run.js` (no install) and, with Playwright, `node tests/ui.js`.
 
 ## The pieces
@@ -11,6 +11,7 @@ Tests: `node tests/run.js` (no install) and, with Playwright, `node tests/ui.js`
 | `scheduler.js` | Rounds, weak items coming back sooner, progress stored per *atom*. No DOM. |
 | `topics/time.js` | Time: what to show, which readings count. |
 | `topics/money.js` | Money: same, for yen. |
+| `topics/counters.js` | Counters: つ, 人, 本, 枚, 匹 for 1-10. |
 | `prompts.js` | Draws a question's `prompt` (clock face, digital time, text, ...) as HTML. |
 | `numbers.js` | Numbers mode (0-100). Uses the shared reader; has its own scheduler for now. |
 
@@ -75,6 +76,16 @@ Typed input goes through `JP.normalizeInput`: `si ti tu hu zi zya jyu` are read 
 - 午前/午後 levels use hours 0-11, the official Japanese way (午後0時 is noon). 午後12時 is accepted for 午後0時.
 - The 24-hour level has no 午前/午後 and reads hours up to 23 (15時20分 じゅうごじにじゅっぷん). Digital only, since a clock face is 12-hour.
 - Not accepted on purpose: よんじ, きゅうじ, しじ (for 4時), し/よん confusion in 分 tens, ちょうど as an extra suffix.
+
+### Counters (1-10)
+
+One level per counter; two formats (Number + counter like 3本, or with a row of pictures and the thing's name).
+- つ: own words ひとつ ふたつ みっつ よっつ いつつ むっつ ななつ やっつ ここのつ とお (10 has no つ).
+- 人: ひとり, ふたり, then にん: よにん (not よんにん), ななにん or しちにん.
+- 本 and 匹: ぽん/ぴき after 1, 6, 8, 10 (いっ ろっ はっ じゅっ; 8 also はちほん, 10 also じっぽん), ぼん/びき after 3, ほん/ひき otherwise (よんほん, ななほん, きゅうほん).
+- 枚: まい, never changes (ななまい or しちまい).
+- Red at once (known traps): さんほん, よんにん, いちつ, ひとにん, いちほん, よほん. Progress atoms are `<counter>:<n>`, e.g. `hon:3`.
+- Later: 個, 冊, 杯, 台, 何 forms (なんぼん), and numbers above 10 (last digit decides: じゅういっぽん).
 
 ### Money
 
