@@ -47,7 +47,7 @@ Rule: status colours are pastels, so text on them must use `--ink`, never white.
 
 ### Adding a mode
 
-1. Add a button for it in the `#mode` list in `index.html` (`data-mode`, glyph, name, one-line description).
+1. Add a button for it in the `#mode` list in `index.html`, under its group heading (Reading or Counting): `data-mode`, glyph, name, one-line description.
 2. Add its title and description to `MODE_INFO` in `app.js`, and handle it in `setMode`, `updateModeUI` and `showNext`.
 3. Give it its own storage key and reset, and its own Setup content in the picker panel.
 4. Add a line to this file if it introduces new colours or fonts.
