@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Noto+Sans+JP:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=9a46c926">
+  <link rel="stylesheet" href="style.css?v=c9f82585">
 </head>
 <body>
   <div class="app">
@@ -20,13 +20,13 @@
     </button>
     <div id="modes-panel">
       <div class="sheet-handle"></div>
-      <div class="rail-label">Modes</div>
       <div id="mode">
+        <div class="rail-label" role="presentation">Reading</div>
         <button type="button" data-mode="kana"><span class="glyph" aria-hidden="true">あ</span><span class="mtext"><span class="mname">Kana</span><span class="mdesc">Single kana</span></span></button>
         <button type="button" data-mode="words"><span class="glyph" aria-hidden="true">語</span><span class="mtext"><span class="mname">Words</span><span class="mdesc">Whole words</span></span></button>
+        <div class="rail-label" role="presentation">Counting</div>
         <button type="button" data-mode="numbers"><span class="glyph" aria-hidden="true">数</span><span class="mtext"><span class="mname">Numbers</span><span class="mdesc">Count 0 to 100</span></span></button>
       </div>
-      <div class="more">More modes go here</div>
       <button id="reset" type="button">Reset progress</button>
     </div>
   </nav>

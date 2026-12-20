@@ -20,6 +20,8 @@ h1 { margin: 0; font-size: 1.9rem; font-weight: 700; }
 .rail-label { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 12px 6px; }
 #modes-panel { display: flex; flex-direction: column; flex: 1; }
 #mode { display: flex; flex-direction: column; gap: 6px; }
+#mode .rail-label { padding-top: 14px; }
+#mode .rail-label:first-child { padding-top: 0; }
 #mode button { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 52px; padding: 8px 12px;
   background: transparent; color: var(--text); border: 1px solid transparent; border-radius: 10px; }
 #mode button:hover { background: rgba(255,255,255,.04); }
@@ -31,7 +33,6 @@ h1 { margin: 0; font-size: 1.9rem; font-weight: 700; }
 .mtext { display: flex; flex-direction: column; }
 .mname { font-weight: 600; font-size: .95rem; }
 .mdesc { font-size: .75rem; color: var(--muted); }
-.more { margin-top: 6px; padding: 12px; border: 1px dashed #3d424b; border-radius: 10px; font-size: .8rem; color: var(--muted); text-align: center; }
 #reset { margin-top: auto; width: 100%; min-height: 44px; background: none; border: 1px solid #3d424b; color: var(--muted); border-radius: 8px; }
 #reset:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .sheet-handle, #mode-btn { display: none; }
