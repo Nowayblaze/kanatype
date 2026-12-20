@@ -272,7 +272,13 @@ test("counters: levels, pictures and vocab", () => {
   assert.equal(CT.source({ levels: all, formats: ["text"] }).pool.length, 50);
   assert.equal(CT.source({ levels: ["hon"], formats: ["text", "picture"] }).pool.length, 20);
   const pic = CT.makeItem("hon", 3, "picture");
-  assert.ok(pic.prompt.pics.length > 0);
+  assert.equal(pic.prompt.count, 3);
+  for (const id of all) for (let n = 1; n <= 10; n++) {
+    const it = CT.makeItem(id, n, "picture");
+    assert.ok(JP.promptIcons.includes(it.prompt.icon), id + " has a drawn icon");
+    assert.equal((JP.renderPrompt(it.prompt).match(/<svg/g) || []).length, n, id + n + ": one icon per thing");
+    assert.ok(!/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(JP.renderPrompt(it.prompt)), "no emoji characters");
+  }
   assert.ok(pic.prompt.caption && pic.note && pic.atoms[0] === "hon:3");
   const v = CT.vocab();
   for (const it of CT.source({ levels: all, formats: ["text"] }).pool) for (const a of it.answers) assert.ok(v.has(a), a);
