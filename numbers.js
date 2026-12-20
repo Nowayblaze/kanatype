@@ -1,4 +1,4 @@
-// Numbers mode: counting 0-100, typed as romaji.
+// Numbers mode: counting 0-999, typed as romaji.
 // Range picker data and the round scheduler (every selected number appears
 // once per round; missed numbers come back sooner).
 
@@ -13,6 +13,10 @@ function numKanji(n) { return JP.number.kanji(n); }
 
 const NUM_RANGES = [[0, 10]];
 for (let s = 11; s <= 91; s += 10) NUM_RANGES.push([s, s + 9]);
+// Hundreds come after, so saved selections (stored as positions in this list) keep their meaning.
+// A third entry is a step: [100, 900, 100] is just the whole hundreds, where the sound changes live.
+NUM_RANGES.push([100, 900, 100]);
+for (let s = 101; s <= 901; s += 100) NUM_RANGES.push([s, s + 98]);
 
 /* ---------- persistence ---------- */
 function loadNumJSON(key, fallback) {
@@ -55,10 +59,11 @@ function numClass(n) {
 /* ---------- scheduler ---------- */
 let numDeck = [], numRound = 0, numRoundSize = 0, numLast = null;
 
+function numRangeLabel(r) { return r[2] ? "100s" : r[0] + "\u2013" + r[1]; }
 function numPool() {
-  const p = [];
-  [...numSel].sort((a, b) => a - b).forEach(i => { for (let n = NUM_RANGES[i][0]; n <= NUM_RANGES[i][1]; n++) p.push(n); });
-  return p;
+  const p = new Set();
+  [...numSel].sort((a, b) => a - b).forEach(i => { for (let n = NUM_RANGES[i][0]; n <= NUM_RANGES[i][1]; n += NUM_RANGES[i][2] || 1) p.add(n); });
+  return [...p].sort((a, b) => a - b);
 }
 function numShuffle(a) {
   for (let i = a.length - 1; i > 0; i--) {
@@ -102,9 +107,9 @@ function nextNumber() {
 }
 function numLeft() { return Math.min(numDeck.length, numRoundSize); }
 
-// Every complete reading of 0-100: used to tell "typed a real but wrong answer" (red at once) from "still typing".
+// Every complete reading of 0-999: used to tell "typed a real but wrong answer" (red at once) from "still typing".
 let numVocabSet = null;
 function numVocab() {
-  if (!numVocabSet) { numVocabSet = new Set(); for (let n = 0; n <= 100; n++) numReadings(n).forEach(r => numVocabSet.add(r)); }
+  if (!numVocabSet) { numVocabSet = new Set(); for (let n = 0; n <= 999; n++) numReadings(n).forEach(r => numVocabSet.add(r)); }
   return numVocabSet;
 }

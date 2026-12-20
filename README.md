@@ -2,7 +2,7 @@
 
 A typing practice app for Japanese kana.
 
-Modes: **Kana**, **Words**, **Numbers** (0 to 100), **Time** and **Money**.
+Modes: **Kana**, **Words**, **Numbers** (0 to 999), **Time** and **Money**.
 
 Open `index.html` in a browser to run it; there is no build step.
 
