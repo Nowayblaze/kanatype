@@ -59,3 +59,11 @@ define the topic in `topics/<id>.js` first, then wire its screens into the shell
 
 Every script and stylesheet in `index.html` has a `?v=` hash. After editing any of them run `node scripts/stamp.js`
 (the tests fail on stale hashes), so a browser never keeps an old `style.css` or script after a merge.
+
+## Marking answers (counting modes)
+
+- Correct: the box turns green and stays for about half a second, then the next question appears. Enter skips the wait.
+- While typing, nothing turns red unless the typed text is a complete reading that is wrong (typing "ichi" when the answer is "yon").
+  A half-typed answer, or letters that are not a real reading yet, just wait.
+- Enter judges whatever is in the box: wrong means red, the answer is shown, and the item comes back sooner.
+- Kana and Words modes are unchanged (kana turn red on the first wrong letter; words are judged on Enter).
