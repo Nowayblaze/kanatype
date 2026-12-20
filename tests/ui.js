@@ -75,6 +75,32 @@ const assert = require("node:assert/strict");
     await type("yonji");
     assert.ok((await cls()).includes("wrong"), "yonji is wrong for 4時");
   }
+
+  // ---- Money mode ----
+  await p.click("#toggle");
+  await p.click('button[data-mode="money"]');
+  assert.equal(await p.textContent("#mode-title"), "Money");
+  await p.click("#toggle");
+  assert.ok(await p.$("#kana .coin-big, #kana .yen-note"), "a coin or note is drawn");
+  await p.click("#toggle");
+  await p.click('.level:has-text("Add the coins") input');
+  await p.click('.level:has-text("Coins and notes") input');
+  await p.click('.level:has-text("Hundreds") input');
+  await p.click("#toggle");
+  for (let i = 0; i < 4; i++) {
+    const t0 = await p.evaluate(() => current.key);
+    const ans = await p.evaluate(() => current.answers[0]);
+    await type(ans.slice(0, -1));
+    assert.ok(!(await cls() || "").includes("wrong"), "partial amount not red");
+    await type(ans.slice(-1));
+    assert.ok((await cls()).includes("ok"), "amount green");
+    await p.waitForTimeout(700);
+    assert.notEqual(await p.evaluate(() => current.key), t0, "money moved on");
+  }
+  await p.fill("#answer", "");
+  const full = await p.evaluate(() => current.amount === 300 ? "sanhyakuen" : "ichien");
+  await type(full);
+  assert.ok((await cls()).includes("wrong"), full + " is a complete wrong answer");
   assert.deepEqual(errs, []);
   console.log("ui ok");
   await b.close();

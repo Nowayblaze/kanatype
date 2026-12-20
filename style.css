@@ -66,6 +66,16 @@ section { background: var(--panel); border-radius: 14px; padding: 24px; margin-b
 #kana.topic .plain { font-size: 4.2rem; line-height: 1.1; }
 #kana.topic .period { font-size: 1.4rem; font-weight: 600; color: var(--muted); }
 #kana.topic .clock { display: block; max-width: 100%; height: auto; }
+#kana.topic .price-tag { background: var(--mid); color: var(--ink); border: 3px solid var(--ink); outline: 3px solid var(--mid); border-radius: 12px;
+  padding: 14px 34px 18px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 250px; }
+#kana.topic .tag-label { font-size: .95rem; font-weight: 600; letter-spacing: .08em; }
+#kana.topic .tag-price { font-size: 3.6rem; font-weight: 700; line-height: 1.1; }
+#kana.topic .tag-price small, #kana.topic .yen-note small { font-size: .55em; font-weight: 700; margin-left: 2px; }
+#kana.topic .yen-note { color: var(--ink); border: 2px solid rgba(27,29,34,.55); border-radius: 8px; padding: 22px 38px; font-size: 3rem; font-weight: 700; line-height: 1; }
+#kana.topic .yen-note.small { padding: 8px 14px; font-size: 1.3rem; border-radius: 6px; }
+#kana.topic .pile { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 18px; max-width: 460px; }
+#kana.topic .pile-part { display: inline-flex; align-items: center; gap: 4px; }
+#kana.topic .count { font-size: 1.3rem; font-weight: 600; font-family: var(--font-mono); }
 #kana.word { font-size: clamp(2.6rem, 8vw, 4.4rem); line-height: 1.3; white-space: nowrap; }
 .avail { margin: 10px 0 0; }
 

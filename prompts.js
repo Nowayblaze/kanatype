@@ -1,6 +1,6 @@
 // Draws the question for a topic item: JP.renderPrompt(prompt) -> an HTML string for the big practice area.
 // Everything in it comes from our own item generators (numbers and fixed labels), never from user text.
-// Time: analog clock face, digital time, plain text.  (Money adds price tags, coins, notes and piles.)
+// Time: analog clock face, digital time, plain text. Money: price tag, coin, note, pile of coins and notes.
 
 (function (JP) {
   "use strict";
@@ -28,7 +28,30 @@
 
   const period = p => (p ? '<div class="period">' + p + "</div>" : "");
 
+  // Money: real Japanese coins (1, 5, 10, 50, 100, 500) and notes (1000, 2000, 5000, 10000), drawn simply.
+  const COIN_LOOK = {
+    1: { r: 15, fill: "#d8dbe0", hole: false }, 5: { r: 17, fill: "#d9b44a", hole: true }, 10: { r: 19, fill: "#c98a5a", hole: false },
+    50: { r: 18, fill: "#cfd2d8", hole: true }, 100: { r: 20, fill: "#d8dbe0", hole: false }, 500: { r: 23, fill: "#d9c46a", hole: false },
+  };
+  const NOTE_LOOK = { 1000: "#8fb4d9", 2000: "#8fd9a6", 5000: "#c3a0e0", 10000: "#e0c28a" };
+  function coinSvg(v, scale) {
+    const k = COIN_LOOK[v], size = (k.r * 2 + 6) * scale;
+    const c = k.r + 3;
+    return '<svg class="coin" width="' + size + '" height="' + size + '" viewBox="0 0 ' + (k.r * 2 + 6) + " " + (k.r * 2 + 6) + '" role="img" aria-label="' + v + ' yen coin">' +
+      '<circle cx="' + c + '" cy="' + c + '" r="' + k.r + '" fill="' + k.fill + '" stroke="#7d828b" stroke-width="2"/>' +
+      (k.hole ? '<circle cx="' + c + '" cy="' + c + '" r="4" fill="#24272e" stroke="#7d828b" stroke-width="1.5"/>' : "") +
+      '<text x="' + c + '" y="' + (k.hole ? c + 14 : c + 5) + '" text-anchor="middle" font-size="' + (k.hole ? 9 : 14) + '" font-weight="700" fill="#1b1d22" font-family="Space Grotesk, sans-serif">' + v + "</text></svg>";
+  }
+  function noteHtml(v, small) {
+    return '<div class="yen-note' + (small ? " small" : "") + '" style="background:' + NOTE_LOOK[v] + '"><span>' + JP.withCommas(v) + "<small>円</small></span></div>";
+  }
+
   const KINDS = {
+    tag: p => '<div class="price-tag"><span class="tag-label">価格</span><span class="tag-price">' + JP.withCommas(p.amount) + "<small>円</small></span></div>",
+    coin: p => '<div class="coin-big">' + coinSvg(p.value, 3.4) + "</div>",
+    note: p => noteHtml(p.value, false),
+    pile: p => '<div class="pile">' + p.parts.map(x => '<span class="pile-part">' + (COIN_LOOK[x.value] ? coinSvg(x.value, 1.5) : noteHtml(x.value, true)) +
+      '<span class="count">\u00d7' + x.count + "</span></span>").join("") + "</div>",
     analog: p => period(p.period) + analogClock(p.hour, p.minute, 230),
     digital: p => period(p.period) + '<div class="digital">' + p.text + "</div>",
     text: p => '<div class="plain">' + p.text + "</div>",

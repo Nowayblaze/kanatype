@@ -127,6 +127,7 @@
     name: "Time",
     glyph: "時",
     defaultLevel: "onhour",
+    example: "sanji, gofun\u2026",
     desc: "Read the time in Japanese. Type it in romaji.",
     formats: [{ id: "analog", label: "Clock face" }, { id: "digital", label: "Digital" }],
     levels: LEVELS.map(l => ({ id: l.id, label: l.label, desc: l.desc, formats: l.formats })),
