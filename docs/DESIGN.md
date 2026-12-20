@@ -51,3 +51,11 @@ Rule: status colours are pastels, so text on them must use `--ink`, never white.
 2. Add its title and description to `MODE_INFO` in `app.js`, and handle it in `setMode`, `updateModeUI` and `showNext`.
 3. Give it its own storage key and reset, and its own Setup content in the picker panel.
 4. Add a line to this file if it introduces new colours or fonts.
+
+Topic modes (Time, Money, later counters) are described in [TOPICS.md](TOPICS.md). They add one more step:
+define the topic in `topics/<id>.js` first, then wire its screens into the shell.
+
+## Assets and caching
+
+Every script and stylesheet in `index.html` has a `?v=` hash. After editing any of them run `node scripts/stamp.js`
+(the tests fail on stale hashes), so a browser never keeps an old `style.css` or script after a merge.
