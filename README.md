@@ -10,4 +10,5 @@ Fonts, colours and layout rules are documented in [docs/DESIGN.md](docs/DESIGN.m
 
 Tests: `node tests/run.js` (Node 20+, no install). After editing any script or stylesheet run `node scripts/stamp.js`
 to refresh the cache-busting hashes in `index.html`.
+Browser check of answer marking (optional, needs Playwright): `node tests/ui.js`.
 How topics (Numbers, Time, Money) are built: [docs/TOPICS.md](docs/TOPICS.md).

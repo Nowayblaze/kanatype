@@ -36,6 +36,7 @@ const groupEls = [...document.querySelectorAll(".toggles input")];
 const ROWS_KEY = "kanatype.rows";
 const TAB_KEY = "kanatype.tab";
 const MODE_KEY = "kanatype.mode";
+const OK_HOLD_MS = 450;       // counting modes: how long the green "correct" state stays before the next question
 const LOCK_MS = 450;          // after a wrong answer, ignore keystrokes so fast typers don't overshoot
 const HOVER_REVEAL_MS = 350;  // hover delay before the answer is revealed (avoids accidental reveals)
 const MIN_WORDS = 5;          // words needed in the pool before Words mode can start
@@ -54,6 +55,7 @@ let current = null;           // kana item {ch, answers, romaji, row} or word it
 let shownAt = 0;
 let missedThis = false;       // a miss (wrong answer or revealed answer) was already recorded for this item
 let lockUntil = 0, lockedValue = "";
+let okHold = false, okTimer = null, okValue = "";   // counting modes: green confirmation before moving on
 let holdValue = "";           // what the box shows while a finished word waits for Enter
 let hoverTimer = null;
 let sessionCorrect = 0, sessionTotal = 0;
@@ -399,7 +401,7 @@ function updateModeUI() {
   hintEl.textContent = isWords
     ? "Type the word in romaji. Press Enter if you don't know it to see the answer, and Enter again for the next word. Hover the word to peek (counts as a miss). Esc stops."
     : isNums
-    ? "Type the number in romaji (ichi, ni, san\u2026). Hover over it to reveal the answer (it counts as a miss). Press Esc to stop."
+    ? "Type the number in romaji (ichi, ni, san\u2026). It turns green when it is right and moves on by itself. Press Enter to check an answer you are unsure of, hover over the number to reveal it (counts as a miss), Esc to stop."
     : "Hover over the kana to reveal the answer (it counts as a miss). Press Esc to stop.";
   pickerHintEl.textContent = isNums
     ? "Tick ranges to practice them. Numbers you miss come back sooner. Colours show how well you know each number."
@@ -570,6 +572,8 @@ function chooseOption(i) {
 }
 
 function showNext() {
+  clearTimeout(okTimer);
+  okHold = false;
   clearTimeout(holdTimer);
   holding = false;
   resetWordExtras();
@@ -673,10 +677,30 @@ function acceptKana() {
     sessionTotal++;
     sessionCorrect++;
   }
-  showNext();
   renderScore();
   updateTable();
+  if (current.isNumber) { confirmThenNext(); return; }   // counting: show green for a moment, then move on
+  showNext();
   answerEl.classList.add("right");
+}
+
+// Counting modes: a correct answer turns the box green and stays for a split second, then the next question
+// appears by itself. Enter skips the wait.
+function confirmThenNext() {
+  okHold = true;
+  okValue = answerEl.value;
+  hideTip(true);
+  answerEl.classList.remove("wrong");
+  answerEl.classList.add("ok");
+  setFeedback(current.kj, true);
+  clearTimeout(okTimer);
+  okTimer = setTimeout(finishConfirm, OK_HOLD_MS);
+}
+function finishConfirm() {
+  clearTimeout(okTimer);
+  if (!okHold) return;
+  okHold = false;
+  if (running) { showNext(); answerEl.focus(); }
 }
 
 // Words are not judged while you type. A correct answer turns the box green and ends the turn;
@@ -778,6 +802,15 @@ function rejectKana(val) {
   flashWrong();
 }
 
+// Counting modes are forgiving while you type. Only a complete answer that is wrong (you typed another
+// real reading, like "ichi" for 4) turns red straight away; anything else that is not (yet) right just
+// waits. Enter judges whatever is in the box.
+function isCountingItem(item) { return !!(item && item.isNumber); }
+function completeReadings(item) { return item.isNumber ? numVocab() : new Set(); }
+function typedValue() {
+  return isCountingItem(current) ? JP.normalizeInput(answerEl.value) : answerEl.value.trim().toLowerCase();
+}
+
 function classify(val) {
   if (current.answers.includes(val)) return "right";
   if (current.answers.some(a => a.startsWith(val))) return "partial";
@@ -786,6 +819,7 @@ function classify(val) {
 
 answerEl.addEventListener("input", e => {
   if (!running || paused || checking || e.isComposing) return;
+  if (okHold) { answerEl.value = okValue; return; }   // counting: green confirmation in progress
   if (holding) {            // the finished word stays until Enter; the box can't be edited meanwhile
     answerEl.value = holdValue;
     return;
@@ -796,9 +830,15 @@ answerEl.addEventListener("input", e => {
     setFeedback("Switch your keyboard to English input and type romaji letters", true);
   }
   if (performance.now() < lockUntil) { answerEl.value = lockedValue; return; }
-  const val = (current.isNumber ? answerEl.value.replace(/[\s'-]/g, "") : answerEl.value.trim()).toLowerCase();
+  const val = typedValue();
   if (!val) { answerEl.classList.remove("wrong"); return; }
   const result = classify(val);
+  if (isCountingItem(current)) {
+    if (result === "right") accept();
+    else if (result === "wrong" && completeReadings(current).has(val)) rejectKana(val);
+    else answerEl.classList.remove("wrong");   // still typing, or not a real answer yet: no red
+    return;
+  }
   if (current.isWord) {
     // Words: never judged while typing. Only an exactly correct answer does anything (green, turn over).
     wordProgress(val);
@@ -811,6 +851,12 @@ answerEl.addEventListener("input", e => {
 });
 answerEl.addEventListener("keydown", e => {
   if (e.key !== "Enter") return;
+  if (okHold) { e.preventDefault(); finishConfirm(); return; }       // counting: skip the green pause
+  if (running && !paused && isCountingItem(current)) {                 // counting: Enter judges what is typed
+    const v = typedValue();
+    if (v && classify(v) !== "right" && !answerEl.classList.contains("wrong") && performance.now() >= lockUntil) rejectKana(v);
+    return;
+  }
   if (holding) advance();                                              // read the answer, then next word
   else if (running && mode === "words") giveUpWord();                  // empty or wrong answer: show it
 });
@@ -882,6 +928,8 @@ function start() {
 }
 
 function stop() {
+  clearTimeout(okTimer);
+  okHold = false;
   running = false;
   paused = false;
   holding = false;

@@ -101,3 +101,10 @@ function nextNumber() {
   return { n, isNumber: true, ch: String(n), answers: r, romaji: r[0], kj: numKanji(n) };
 }
 function numLeft() { return Math.min(numDeck.length, numRoundSize); }
+
+// Every complete reading of 0-100: used to tell "typed a real but wrong answer" (red at once) from "still typing".
+let numVocabSet = null;
+function numVocab() {
+  if (!numVocabSet) { numVocabSet = new Set(); for (let n = 0; n <= 100; n++) numReadings(n).forEach(r => numVocabSet.add(r)); }
+  return numVocabSet;
+}
