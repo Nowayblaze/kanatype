@@ -101,6 +101,21 @@ test("time: minutes follow the fun / pun rules", () => {
   hasA(T.minuteKana(8).flatMap(k => JP.kanaToRomaji(k)), "hachifun");
 });
 
+test("time: the Minutes level asks for the minute only, no hour", () => {
+  const it = T.makeItem({ h: 0, m: 19 }, "minute");
+  assert.equal(it.prompt.text, "19分");
+  assert.equal(it.kj, "19分");
+  hasA(it.answers, "juukyuufun");
+  assert.ok(!it.answers.some(a => a.includes("ji") && a.startsWith("rei") || a.startsWith("ichiji")), "no hour in the answer");
+  assert.equal(it.note, "分 is ふん after 2, 5, 7 and 9");
+  for (let m = 1; m < 60; m++) {
+    const x = T.makeItem({ h: 0, m }, "minute");
+    assert.ok(x.answers.every(a => /(fun|pun)$/.test(a)), m + "分 should end in fun/pun: " + x.answers);
+    assert.ok(!x.answers.some(a => a.startsWith("reiji") || a.startsWith("zeroji") || a.startsWith("ichiji")), m + "分 has an hour");
+  }
+  assert.ok(T.makeItem({ h: 0, m: 30 }, "minute").answers.every(a => !a.includes("han")), "30分 is not はん");
+});
+
 test("time: half past, am/pm, 24-hour", () => {
   hasA(timeAnswers(3, 30), "sanjihan"); hasA(timeAnswers(3, 30), "sanjisanjuppun");
   assert.equal(timeAnswers(3, 30)[0], "sanjihan");

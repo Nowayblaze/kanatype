@@ -49,11 +49,12 @@
     return p + h + "時" + (m === 30 ? "30分 / " + p + h + "時半" : m ? m + "分" : "");
   }
 
-  function noteFor(spec) {
+  function noteFor(spec, minutesOnly) {
     const { h, m } = spec;
     const out = [];
     const d = h % 10;
-    if (h === 0) out.push("0時 is れいじ");
+    if (minutesOnly) { /* a bare "19分" has no hour to explain */ }
+    else if (h === 0) out.push("0時 is れいじ");
     else if (d === 4) out.push("4時 is よじ, not よんじ");
     else if (d === 7) out.push("7時 is しちじ (ななじ is also fine)");
     else if (d === 9) out.push("9時 is くじ, not きゅうじ");
@@ -67,7 +68,9 @@
   }
 
   function makeItem(spec, format) {
-    const kanas = kanaFor(spec);
+    // a "minute" prompt shows just "19分", so it asks for just the minute (じゅうきゅうふん), with no hour in front
+    const minutesOnly = format === "minute";
+    const kanas = minutesOnly ? minuteKana(spec.m) : kanaFor(spec);
     const answers = JP.prune(kanas.flatMap(k => JP.kanaToRomaji(k)));
     const pmKey = spec.pm === undefined ? "" : spec.pm ? "p" : "a";
     const atoms = [(spec.pm === undefined ? "h:" : "hp:") + spec.h];
@@ -85,8 +88,8 @@
       answers,
       romaji: answers[0],
       kana: kanas[0],
-      kj: kanjiFor(spec),
-      note: noteFor(spec),
+      kj: minutesOnly ? spec.m + "分" : kanjiFor(spec),
+      note: noteFor(spec, minutesOnly),
       atoms: format === "hour" ? [atoms[0]] : format === "minute" ? ["m:" + spec.m] : atoms,
     };
   }
@@ -106,7 +109,7 @@
     { id: "hours", label: "Hours", desc: "1時 to 12時, including the odd ones: よじ, しちじ, くじ", formats: null,
       build: () => ({ pool: range(1, 12).map(h => makeItem({ h, m: 0 }, "hour")), gens: [] }) },
     { id: "minutes", label: "Minutes", desc: "1分 to 59分: the ふん and ぷん sound changes", formats: null,
-      build: () => ({ pool: range(1, 59).map(m => makeItem({ h: 1, m }, "minute")), gens: [] }) },
+      build: () => ({ pool: range(1, 59).map(m => makeItem({ h: 0, m }, "minute")), gens: [] }) },
     { id: "onhour", label: "On the hour", desc: "3:00, 4:00 ...", formats: BOTH,
       build: f => ({ pool: clockPool(range(1, 12), [0], f), gens: [] }) },
     { id: "half", label: "Half past", desc: "3:30 is さんじはん", formats: BOTH,
